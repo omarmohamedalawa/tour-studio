@@ -70,7 +70,9 @@
     return fetch(base() + '/rest/v1/' + path, {
       method: opts.method || 'GET',
       headers: headers(opts.headers),
-      body: opts.body ? JSON.stringify(opts.body) : undefined
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      /* a disabled company must stop serving at once, so never read a cached row */
+      cache: 'no-store'
     });
   }
 
