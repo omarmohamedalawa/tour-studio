@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Your tours — Tour Studio</title>
+<meta name="theme-color" content="#0a0a0b" />
+<link rel="stylesheet" href="assets/style.css?v=4" />
+</head>
+<body class="page">
+<header class="bar page-bar">
+  <div class="brand">
+    <div class="brand-mark" id="co-mark">360</div>
+    <div class="brand-text">
+      <h1 id="co-name">Your tours</h1>
+      <p id="co-sub">Loading…</p>
+    </div>
+  </div>
+  <div class="bar-actions">
+    <button class="btn ghost sm" id="btn-company" type="button">Company</button>
+    <button class="btn ghost sm" id="btn-signout" type="button">Sign out</button>
+  </div>
+</header>
+
+<main class="scroll page-main">
+  <section class="card" id="company" hidden>
+    <h2 id="company-title">Set up your company</h2>
+    <p class="hint">This is what your client sees on the tour link: your name and logo instead of ours.</p>
+    <label class="field">
+      <span>Company name</span>
+      <input id="co-input-name" type="text" autocomplete="organization" placeholder="e.g. Raif Interiors" />
+    </label>
+    <label class="field">
+      <span>Link name</span>
+      <input id="co-input-slug" type="text" autocomplete="off" placeholder="raif-interiors" />
+    </label>
+    <p class="hint" id="co-slug-hint">Your links will read …?c=raif-interiors&amp;t=ab12cd34</p>
+    <label class="field">
+      <span>Logo (png, jpg or svg)</span>
+      <input id="co-logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" />
+    </label>
+    <div class="logo-preview" id="co-logo-preview" hidden></div>
+    <div class="row">
+      <button id="co-cancel" class="btn ghost" type="button" hidden>Cancel</button>
+      <button id="co-save" class="btn gold" type="button">Create my account</button>
+    </div>
+    <p class="hint err" id="co-error" hidden></p>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="plan-strip" id="plan-strip"></div>
+    <div class="section-head">
+      <h2>Tours <span class="pill" id="tour-count">0</span></h2>
+      <button class="btn gold sm" id="btn-new" type="button">New tour</button>
+    </div>
+    <p class="hint" id="dash-hint"></p>
+    <ul id="tour-list" class="tour-list"></ul>
+    <p class="empty" id="tours-empty" hidden>No tours yet. Tap New tour to build your first one.</p>
+  </section>
+
+  <footer class="foot"><p id="foot-note">Your tours stay private until you publish one.</p></footer>
+</main>
+
+<div class="toast" id="dash-toast"></div>
+
+<script src="assets/config.js?v=3"></script>
+<script src="assets/util.js?v=5"></script>
+<script src="assets/auth.js?v=1"></script>
+<script src="assets/store.js?v=4"></script>
+<script src="assets/dashboard.js?v=1"></script>
+</body>
+</html>

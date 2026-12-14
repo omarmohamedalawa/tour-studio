@@ -684,6 +684,26 @@
       showPublishError('Storage is not set up in this build, so publishing cannot work yet.');
       return;
     }
+    if (!TS.auth.signedIn()) {
+      try { persistNow(); } catch (e) {}
+      location.href = 'login.html?next=' + encodeURIComponent('index.html');
+      return;
+    }
+    TS.auth.ensure().then(function (s) {
+      if (!s) { location.href = 'login.html?next=' + encodeURIComponent('index.html'); return; }
+      return TS.store.myCompany(s.user.id).then(function (c) {
+        if (!c) { location.href = 'dashboard.html'; return; }
+        if (c.status !== 'active') {
+          showPublishError('This company account is disabled, so publishing is switched off.');
+          return;
+        }
+        state.company = c;
+        runPublish(c);
+      });
+    }).catch(function (e) { showPublishError(e.message || 'Could not start publishing.'); });
+  }
+
+  function runPublish(company) {
     showPublishModal();
 
     var id = state.id || TS.uid(8);
@@ -696,7 +716,8 @@
       chain = chain.then(function () {
         setProgress(0.05 + (i / total) * 0.85, 'Uploading ' + room.name + ' (' + (i + 1) + ' of ' + total + ')');
         var path = id + '/' + room.slug + '.jpg';
-        return TS.store.uploadImage(path, room.blob).then(function (url) {
+        var stored = room.blob ? TS.store.uploadImage(path, room.blob) : Promise.resolve(room.img);
+        return stored.then(function (url) {
           data.rooms.push({
             id: room.id,
             name: room.name,
@@ -715,12 +736,16 @@
 
     chain.then(function () {
       setProgress(0.94, 'Saving the tour');
-      return TS.store.saveTour({ id: id, title: title, data: data });
+      var me = TS.auth.user() || {};
+      return TS.store.saveTour({
+        id: id, title: title, data: data,
+        owner_id: me.id, company_slug: company.slug, published: true
+      });
     }).then(function () {
       state.id = id;
       state.title = title;
       var storeParam = new URLSearchParams(location.search).get('store');
-      var link = location.origin + location.pathname + '?t=' + id + (storeParam ? '&store=' + encodeURIComponent(storeParam) : '');
+      var link = location.origin + location.pathname + '?c=' + encodeURIComponent(company.slug) + '&t=' + id + (storeParam ? '&store=' + encodeURIComponent(storeParam) : '');
       state.publishedUrl = link;
       persistNow();
       setProgress(1, 'Done');
@@ -760,8 +785,53 @@
 
   /* ------------------------------------------------------------------ boot */
 
+  function loadForEdit(id) {
+    TS.auth.ensure().then(function (s) {
+      if (!s) { location.href = 'login.html?next=' + encodeURIComponent('index.html?edit=' + id); return; }
+      return TS.store.getTour(id).then(function (tour) {
+        if (!tour) { TS.toast('That tour could not be found'); return; }
+        var d = tour.data || {};
+        state.id = tour.id;
+        state.title = tour.title || '';
+        TS.$('#tour-title').value = state.title;
+        state.rooms = (d.rooms || []).map(function (r) {
+          return {
+            id: r.id, name: r.name, slug: r.slug, view: r.view || 0, w: r.w, h: r.h,
+            hotspots: (d.hotspots && d.hotspots[r.id]) || [],
+            img: r.img, url: r.img, blob: null
+          };
+        });
+        renderRooms();
+        updatePublishState();
+        TS.toast('Editing this tour. Publish again to update the same link.');
+      });
+    }).catch(function (e) { TS.toast(e.message); });
+  }
+
+  function paintCompany() {
+    TS.auth.ensure().then(function (s) {
+      if (!s) return null;
+      return TS.store.myCompany(s.user.id).then(function (c) {
+        if (!c) return;
+        var h1 = TS.$('#studio .brand h1');
+        if (h1) h1.textContent = c.name;
+        var mark = TS.$('#studio .brand-mark');
+        if (mark && c.logo_url) {
+          mark.innerHTML = '';
+          var im = document.createElement('img');
+          im.src = c.logo_url;
+          im.alt = c.name;
+          mark.appendChild(im);
+        }
+      });
+    }).catch(function () {});
+  }
+
   function boot() {
-    var d = TS.draft.load();
+    var editId = new URLSearchParams(location.search).get('edit');
+    if (editId) loadForEdit(editId);
+    paintCompany();
+    var d = editId ? null : TS.draft.load();
     if (d && d.rooms && d.rooms.length) {
       state.id = d.id || null;
       state.title = d.title || '';

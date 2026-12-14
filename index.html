@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Tour Studio — 360 walkthroughs</title>
 <meta name="theme-color" content="#0a0a0b" />
-<link rel="stylesheet" href="assets/style.css?v=3" />
+<link rel="stylesheet" href="assets/style.css?v=4" />
 </head>
 <body>
 
@@ -20,7 +20,10 @@
         <p>Turn renders into a walkthrough link</p>
       </div>
     </div>
-    <button id="btn-help" class="btn ghost sm" type="button">Help</button>
+    <div class="bar-actions">
+      <a class="btn ghost sm" id="btn-dash" href="dashboard.html">My tours</a>
+      <button id="btn-help" class="btn ghost sm" type="button">Help</button>
+    </div>
   </header>
 
   <main class="scroll" id="studio-main">
@@ -207,6 +210,7 @@
       <div class="brand-text">
         <h1 id="v-title">Walkthrough</h1>
         <p id="v-room-name">Loading</p>
+        <p id="v-brand" class="viewer-brand" hidden></p>
       </div>
     </div>
     <button id="v-vr" class="btn gold" type="button">
@@ -226,6 +230,7 @@
 
   <div id="v-intro" class="intro">
     <div class="intro-card">
+      <p id="v-intro-company" class="intro-company" hidden></p>
       <h2 id="v-intro-title">Walkthrough</h2>
       <p id="v-intro-sub">Drag to look around. Tap a doorway to move to the next room.</p>
       <button id="v-start" class="btn gold wide" type="button">Start walkthrough</button>
@@ -245,9 +250,10 @@
 <script src="assets/config.js?v=3"></script>
 <script src="assets/util.js?v=5"></script>
 <script src="assets/labels.js?v=3"></script>
-<script src="assets/store.js?v=3"></script>
+<script src="assets/auth.js?v=1"></script>
+<script src="assets/store.js?v=4"></script>
 <script src="assets/draft.js?v=3"></script>
-<script src="assets/studio.js?v=5"></script>
-<script src="assets/viewer.js?v=5"></script>
+<script src="assets/studio.js?v=6"></script>
+<script src="assets/viewer.js?v=6"></script>
 </body>
 </html>

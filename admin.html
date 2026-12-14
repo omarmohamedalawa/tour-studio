@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Companies — Tour Studio admin</title>
+<meta name="theme-color" content="#0a0a0b" />
+<link rel="stylesheet" href="assets/style.css?v=4" />
+</head>
+<body class="page">
+<header class="bar page-bar">
+  <div class="brand">
+    <div class="brand-mark">A</div>
+    <div class="brand-text">
+      <h1>Companies</h1>
+      <p id="admin-sub">Operator view</p>
+    </div>
+  </div>
+  <div class="bar-actions">
+    <button class="btn ghost sm" id="btn-refresh" type="button">Refresh</button>
+    <button class="btn ghost sm" id="btn-signout" type="button">Sign out</button>
+  </div>
+</header>
+
+<main class="scroll page-main">
+  <div class="plan-strip" id="admin-strip">Loading…</div>
+  <ul class="admin-list" id="admin-list"></ul>
+  <p class="empty" id="admin-empty" hidden>No companies yet.</p>
+  <p class="hint" id="admin-denied" hidden>This screen is for the platform operator only.</p>
+</main>
+<div class="toast" id="dash-toast"></div>
+
+<script src="assets/config.js?v=3"></script>
+<script src="assets/util.js?v=5"></script>
+<script src="assets/auth.js?v=1"></script>
+<script src="assets/store.js?v=4"></script>
+<script src="assets/admin.js?v=1"></script>
+</body>
+</html>

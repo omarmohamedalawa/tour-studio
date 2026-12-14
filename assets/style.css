@@ -361,3 +361,42 @@ body { overflow: hidden; }
 @media (min-width: 720px) {
   .scroll { padding-left: max(14px, calc(50vw - 340px)); padding-right: max(14px, calc(50vw - 340px)); }
 }
+
+/* ---------------- pages: sign in, dashboard, admin ---------------- */
+body.page { background: #0a0a0b; color: #f4f1ea; min-height: 100vh; }
+.page-bar { position: sticky; top: 0; z-index: 5; }
+.page-main { padding: 16px 16px calc(28px + env(safe-area-inset-bottom)); max-width: 880px; margin: 0 auto; }
+.page-main.narrow { max-width: 430px; padding-top: 36px; }
+.page-brand { margin-bottom: 20px; }
+.bar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.card { background: #141416; border: 1px solid #232326; border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+.card h2 { font-size: 18px; margin: 0 0 8px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab { flex: 1; padding: 11px; border-radius: 10px; background: #1b1b1f; border: 1px solid #26262b; color: #cfcac0; font-weight: 600; font-size: 14px; }
+.tab.on { background: #e2c178; color: #16130c; border-color: #e2c178; }
+.plan-strip { background: #141416; border: 1px solid #232326; border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #cfcac0; margin-bottom: 16px; line-height: 1.45; }
+.plan-strip.warn { border-color: #7a5a1e; color: #f0d9a8; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 10px; }
+.section-head h2 { font-size: 17px; margin: 0; }
+.tour-list, .admin-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tour-row { display: grid; grid-template-columns: 84px 1fr; gap: 12px; background: #141416; border: 1px solid #232326; border-radius: 14px; padding: 12px; }
+.tour-row .thumb { width: 84px; height: 58px; border-radius: 10px; background: #0f0f11 center/cover no-repeat; border: 1px solid #232326; }
+.tour-main h3, .admin-main h3 { margin: 0 0 4px; font-size: 15px; }
+.tour-meta { margin: 0; font-size: 13px; color: #9c968b; line-height: 1.4; }
+.row-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-row { display: grid; grid-template-columns: 1fr; gap: 8px; background: #141416; border: 1px solid #232326; border-radius: 14px; padding: 12px; }
+.admin-row.off { opacity: 0.72; border-color: #4a2a2a; }
+.admin-stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; color: #9c968b; }
+.admin-stats .ok { color: #7ad19a; }
+.admin-stats .bad { color: #ef7d7d; }
+.mini-select { background: #1b1b1f; color: #f4f1ea; border: 1px solid #2a2a30; border-radius: 8px; padding: 9px 10px; font-size: 13px; min-height: 36px; }
+.admin-tours { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; border-top: 1px solid #232326; padding-top: 10px; }
+.admin-tour { display: flex; justify-content: space-between; gap: 10px; color: #e2c178; text-decoration: none; font-size: 13px; padding: 7px 0; }
+.admin-tour .hint { color: #9c968b; }
+.logo-preview { margin: 8px 0 12px; }
+.logo-preview img { max-height: 56px; max-width: 190px; display: block; border-radius: 8px; background: #fff; padding: 6px; }
+.brand-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+.hint.err { color: #ef7d7d; }
+.viewer-brand { font-size: 12px; color: #b9b2a6; margin: 2px 0 0; }
+.intro-company { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #b9b2a6; margin: 0 0 10px; }
+.intro-company img { max-height: 26px; max-width: 120px; object-fit: contain; }

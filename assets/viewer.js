@@ -41,6 +41,35 @@
     hideLoader();
   }
 
+  function applyBrand(tour, brand) {
+    if (!brand || !brand.name) return;
+    var mark = document.querySelector('#viewer .brand-mark');
+    if (mark && brand.logo_url) {
+      mark.innerHTML = '';
+      var im = document.createElement('img');
+      im.src = brand.logo_url;
+      im.alt = brand.name;
+      mark.appendChild(im);
+    }
+    var line = TS.$('#v-brand');
+    if (line) { line.textContent = brand.name; line.hidden = false; }
+    var intro = TS.$('#v-intro-company');
+    if (intro) {
+      intro.innerHTML = '';
+      if (brand.logo_url) {
+        var i2 = document.createElement('img');
+        i2.src = brand.logo_url;
+        i2.alt = brand.name;
+        intro.appendChild(i2);
+      }
+      var sp = document.createElement('span');
+      sp.textContent = brand.name;
+      intro.appendChild(sp);
+      intro.hidden = false;
+    }
+    document.title = (tour.title || 'Walkthrough') + ' \u2014 ' + brand.name;
+  }
+
   function buildModel(tour) {
     var data = tour.data || {};
     var rooms = data.rooms || [];
@@ -281,6 +310,9 @@
       TS.$('#v-intro-sub').textContent = ORDER.length + ' room' + (ORDER.length === 1 ? '' : 's') +
         '. Drag to look around, tap a doorway to move to the next room.';
       document.title = title + ' — 360 walkthrough';
+      if (tour.company_slug) {
+        TS.store.getBrand(tour.company_slug).then(function (b) { applyBrand(tour, b); }).catch(function () {});
+      }
 
       return TS.loadAframe().then(function () {
         renderStrip();

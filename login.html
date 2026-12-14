@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sign in — Tour Studio</title>
+<meta name="theme-color" content="#0a0a0b" />
+<link rel="stylesheet" href="assets/style.css?v=4" />
+</head>
+<body class="page">
+<main class="page-main narrow">
+  <div class="brand page-brand">
+    <div class="brand-mark">360</div>
+    <div class="brand-text">
+      <h1>Tour Studio</h1>
+      <p>360 walkthroughs for interior companies</p>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="tabs" role="tablist">
+      <button id="tab-in" class="tab on" type="button" role="tab">Sign in</button>
+      <button id="tab-up" class="tab" type="button" role="tab">Create account</button>
+    </div>
+
+    <form id="auth-form" autocomplete="on">
+      <label class="field">
+        <span>Email</span>
+        <input id="auth-email" type="email" autocomplete="email" required placeholder="you@company.com" />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" />
+      </label>
+      <button id="auth-submit" class="btn gold wide" type="submit">Sign in</button>
+      <p class="hint err" id="auth-error" hidden></p>
+    </form>
+    <p class="hint" id="auth-note">One account per company. Your tours, your logo, your link.</p>
+  </section>
+
+  <p class="foot"><a href="index.html">Back to the studio</a></p>
+</main>
+<script src="assets/config.js?v=3"></script>
+<script src="assets/util.js?v=5"></script>
+<script src="assets/auth.js?v=1"></script>
+<script src="assets/login.js?v=1"></script>
+</body>
+</html>
