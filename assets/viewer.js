@@ -171,10 +171,9 @@
       sky.addEventListener('tex-loaded', done);
       sky.setAttribute('tex-src', img);
 
-      // the texture event does not fire for a cached image, so probe it too
+      // separate probe so a broken photo reports an error instead of a black room
       var probe = new Image();
       probe.crossOrigin = 'anonymous';
-      probe.onload = function () { setTimeout(done, 140); };
       probe.onerror = function () {
         showError('That room photo could not be loaded.');
         switching = false;

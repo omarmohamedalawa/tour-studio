@@ -45,6 +45,9 @@
         var el = this.el;
         var self = this;
         var img = new Image();
+        /* cross-origin images need CORS mode or WebGL refuses to upload them;
+           blob URLs from the uploader must stay untouched. */
+        if (/^https?:/i.test(url)) img.crossOrigin = 'anonymous';
         img.decoding = 'async';
         img.onload = function () {
           if (self.current !== url) return;
