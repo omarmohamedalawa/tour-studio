@@ -91,10 +91,10 @@
     return name;
   }
 
-  function uniqueSlug(name) {
+  function uniqueSlug(name, self) {
     var s = TS.slugify(name, 'room');
     var out = s, n = 2;
-    while (state.rooms.some(function (r) { return r.slug === out; })) { out = s + '-' + n; n++; }
+    while (state.rooms.some(function (r) { return r !== self && r.slug === out; })) { out = s + '-' + n; n++; }
     return out;
   }
 
@@ -170,7 +170,7 @@
         var prev = room.name;
         var next = nameInput.value.trim() || 'Room';
         room.name = next;
-        room.slug = uniqueSlug(next);
+        room.slug = uniqueSlug(next, room);
         // doorway labels that simply mirrored this room's name follow the rename
         state.rooms.forEach(function (r) {
           r.hotspots.forEach(function (h) {
