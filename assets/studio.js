@@ -167,9 +167,18 @@
       var nameInput = TS.el('input', { class: 'room-name', type: 'text', value: room.name, 'aria-label': 'Room name' });
       nameInput.addEventListener('click', function (e) { e.stopPropagation(); });
       nameInput.addEventListener('change', function () {
+        var prev = room.name;
         var next = nameInput.value.trim() || 'Room';
         room.name = next;
         room.slug = uniqueSlug(next);
+        // doorway labels that simply mirrored this room's name follow the rename
+        state.rooms.forEach(function (r) {
+          r.hotspots.forEach(function (h) {
+            if (h.to !== room.id) return;
+            var bare = String(h.label || '').replace(/^\d+\s+/, '').trim();
+            if (!h.label || h.label === prev || bare === prev) h.label = next;
+          });
+        });
         renderRooms();
         persist();
         updatePublishState();
