@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Tour Studio — 360 walkthroughs</title>
+<meta name="theme-color" content="#0a0a0b" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+<!-- ============================== STUDIO ============================== -->
+<div id="studio" class="app" hidden>
+
+  <header class="bar">
+    <div class="brand">
+      <div class="brand-mark">360</div>
+      <div class="brand-text">
+        <h1>Tour Studio</h1>
+        <p>Turn renders into a walkthrough link</p>
+      </div>
+    </div>
+    <button id="btn-help" class="btn ghost sm" type="button">Help</button>
+  </header>
+
+  <main class="scroll" id="studio-main">
+
+    <label class="field">
+      <span>Tour name</span>
+      <input id="tour-title" type="text" autocomplete="off" placeholder="e.g. Apartment 4B, New Cairo" />
+    </label>
+
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add 360 photos">
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp" multiple hidden />
+      <div class="dz-plus" aria-hidden="true">+</div>
+      <div class="dz-title">Add 360 photos</div>
+      <div class="dz-sub">Tap to pick your renders. One photo per room. Each photo must be twice as wide as tall (2:1).</div>
+    </div>
+
+    <div id="upload-log" class="log" hidden></div>
+
+    <div class="section-head" id="rooms-head" hidden>
+      <h2>Rooms <span id="room-count" class="pill">0</span></h2>
+      <button id="btn-add-more" class="btn ghost sm" type="button">Add photos</button>
+    </div>
+    <ul id="room-list" class="room-list"></ul>
+    <p id="rooms-empty" class="empty">No rooms yet. Add your 360 renders above and each one becomes a room.</p>
+
+    <div class="actions">
+      <button id="btn-link" class="btn gold wide" type="button" hidden>Link the tour</button>
+      <button id="btn-publish" class="btn ghost wide" type="button" disabled>Publish tour</button>
+      <p class="hint" id="publish-hint">Add at least one room to publish.</p>
+    </div>
+
+    <footer class="foot">
+      <p>Free hosting, no account for whoever opens the link.</p>
+    </footer>
+  </main>
+
+  <!-- room / hotspot editor -->
+  <section id="editor" class="editor" hidden>
+    <div id="editor-scene" class="editor-scene"></div>
+    <div id="editor-markers" class="editor-markers"></div>
+
+    <header class="bar editor-bar">
+      <button id="btn-editor-back" class="btn ghost sm" type="button">&larr; Rooms</button>
+      <div class="editor-title">
+        <span id="editor-room-name">Room</span>
+        <span class="editor-sub" id="editor-room-sub"></span>
+      </div>
+      <button id="btn-editor-doorways" class="btn ghost sm" type="button">Doorways <span id="doorway-count" class="pill">0</span></button>
+    </header>
+
+    <div class="editor-hint" id="editor-hint">Tap a doorway in the photo to link it to another room</div>
+
+    <!-- new / edit hotspot -->
+    <div class="sheet" id="hs-sheet" hidden>
+      <div class="sheet-grip"></div>
+      <h3 id="hs-title">Link this doorway</h3>
+      <p class="hint" id="hs-coords"></p>
+      <label class="field">
+        <span>Goes to</span>
+        <select id="hs-target"></select>
+      </label>
+      <label class="field">
+        <span>Label on the marker</span>
+        <input id="hs-label" type="text" autocomplete="off" placeholder="Living room" />
+      </label>
+      <div class="row">
+        <button id="hs-cancel" class="btn ghost" type="button">Cancel</button>
+        <button id="hs-save" class="btn gold" type="button">Add doorway</button>
+      </div>
+      <button id="hs-delete" class="btn danger sm wide" type="button" hidden>Delete this doorway</button>
+    </div>
+
+    <!-- wizard: what next -->
+    <div class="sheet" id="hs-next" hidden>
+      <div class="sheet-grip"></div>
+      <h3 id="hs-next-title">Doorway saved</h3>
+      <p class="hint" id="hs-next-text"></p>
+      <div class="row">
+        <button id="hs-next-more" class="btn ghost" type="button">Another door here</button>
+        <button id="hs-next-room" class="btn gold" type="button">Next room</button>
+      </div>
+      <div class="row">
+        <button id="hs-next-skip" class="btn ghost sm" type="button" hidden>Skip this room</button>
+      </div>
+      <button id="hs-next-finish" class="btn gold wide" type="button" hidden>Finish and publish</button>
+    </div>
+
+    <!-- doorway list -->
+    <div class="sheet" id="hs-list" hidden>
+      <div class="sheet-grip"></div>
+      <h3>Doorways in this room</h3>
+      <ul id="hs-items" class="hs-items"></ul>
+      <p class="hint" id="hs-none">None yet. Tap a doorway in the photo to add one.</p>
+      <div class="row">
+        <button id="hs-setview" class="btn ghost sm" type="button">Start this room facing where I'm looking</button>
+      </div>
+      <button id="hs-list-close" class="btn ghost wide" type="button">Close</button>
+    </div>
+  </section>
+
+  <!-- publish progress / result -->
+  <div class="modal" id="publish-modal" hidden>
+    <div class="modal-card">
+      <div id="pub-progress">
+        <h2 id="pub-status">Publishing…</h2>
+        <div class="progress"><div class="progress-bar" id="pub-bar"></div></div>
+        <p class="hint" id="pub-step">Uploading photos</p>
+      </div>
+      <div id="pub-done" hidden>
+        <h2>Your tour is live</h2>
+        <p class="hint">Send this link to your client. It works in any browser, on a phone or on a Quest.</p>
+        <div class="linkbox">
+          <input id="pub-link" type="text" readonly />
+          <button id="pub-copy" class="btn gold sm" type="button">Copy</button>
+        </div>
+        <div class="row">
+          <a id="pub-open" class="btn ghost" href="#" target="_blank" rel="noopener">Open tour</a>
+          <button id="pub-close" class="btn gold" type="button">Done</button>
+        </div>
+        <p class="hint" id="pub-warn" hidden></p>
+      </div>
+      <div id="pub-error" hidden>
+        <h2>Publishing failed</h2>
+        <p class="hint" id="pub-error-text"></p>
+        <div class="row">
+          <button id="pub-error-close" class="btn ghost" type="button">Close</button>
+          <button id="pub-retry" class="btn gold" type="button">Try again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="studio-toast"></div>
+
+  <!-- wizard: starting room -->
+  <div class="modal" id="start-modal" hidden>
+    <div class="modal-card">
+      <h2>Where does the walk start?</h2>
+      <p class="hint">Usually the entrance. After that I take you door by door through the flat and ask where each one leads.</p>
+      <div id="start-rooms" class="start-rooms"></div>
+      <div class="row">
+        <button id="start-cancel" class="btn ghost" type="button">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- help -->
+  <div class="modal" id="help-modal" hidden>
+    <div class="modal-card">
+      <h2>How this works</h2>
+      <ol class="steps">
+        <li><strong>Add your 360 photos.</strong> One photo per room, exported as a 2:1 equirectangular image (jpg or png). The file name becomes the room name.</li>
+        <li><strong>Link the doorways.</strong> Open a room, tap a doorway in the photo, and pick which room it leads to. Repeat for each doorway, both ways round.</li>
+        <li><strong>Publish.</strong> You get one link. Send it to your client: they walk the flat room to room in the browser, or open the same link on a Quest to stand inside it.</li>
+      </ol>
+      <p class="hint">Your work is saved on this device as you go, so you can close the tab and come back before publishing.</p>
+      <button id="help-close" class="btn gold wide" type="button">Got it</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== VIEWER ============================== -->
+<div id="viewer" class="app viewer" hidden>
+  <a-scene id="v-scene" embedded vr-mode-ui="enabled: false" loading-screen="enabled: false"
+           renderer="antialias: true; colorManagement: true" background="color: #0a0a0b">
+    <a-sky id="v-sky" rotation="0 0 0"></a-sky>
+    <a-entity id="v-hotspots"></a-entity>
+    <a-camera id="v-cam" position="0 1.6 0" fov="72"
+              look-controls="pointerLockEnabled: false" wasd-controls="enabled: false">
+      <a-entity id="v-cursor" cursor="fuse: false; rayOrigin: mouse"
+                raycaster="objects: .hotspot; far: 40"
+                geometry="primitive: ring; radiusInner: 0.004; radiusOuter: 0.0075"
+                material="color: #e2c178; shader: flat"></a-entity>
+    </a-camera>
+    <a-entity laser-controls="hand: right" raycaster="objects: .hotspot; far: 40"
+              line="color: #e2c178; opacity: 0.85"></a-entity>
+    <a-entity laser-controls="hand: left" raycaster="objects: .hotspot; far: 40"
+              line="color: #e2c178; opacity: 0.85"></a-entity>
+  </a-scene>
+
+  <header class="bar">
+    <div class="brand">
+      <div class="brand-mark">360</div>
+      <div class="brand-text">
+        <h1 id="v-title">Walkthrough</h1>
+        <p id="v-room-name">Loading</p>
+      </div>
+    </div>
+    <button id="v-vr" class="btn gold" type="button">
+      <span class="vr-dot" aria-hidden="true"></span>
+      <span id="v-vr-label">Enter VR</span>
+    </button>
+  </header>
+
+  <nav id="v-strip" class="room-strip" aria-label="Rooms"></nav>
+
+  <div id="v-loader" class="loader" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="v-loader-text">Loading room</p>
+  </div>
+  <div id="v-fade" class="fade"></div>
+  <div id="v-toast" class="toast"></div>
+
+  <div id="v-intro" class="intro">
+    <div class="intro-card">
+      <h2 id="v-intro-title">Walkthrough</h2>
+      <p id="v-intro-sub">Drag to look around. Tap a doorway to move to the next room.</p>
+      <button id="v-start" class="btn gold wide" type="button">Start walkthrough</button>
+      <p class="fineprint">On a Meta Quest, open this same link and tap Enter VR.</p>
+    </div>
+  </div>
+
+  <div id="v-error" class="intro" hidden>
+    <div class="intro-card">
+      <h2>This tour link is not available</h2>
+      <p class="hint" id="v-error-text">The tour may have been removed, or the link is incomplete.</p>
+      <button id="v-retry" class="btn ghost wide" type="button">Try again</button>
+    </div>
+  </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/util.js"></script>
+<script src="assets/labels.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/draft.js"></script>
+<script src="assets/studio.js"></script>
+<script src="assets/viewer.js"></script>
+</body>
+</html>

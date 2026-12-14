@@ -1,0 +1,89 @@
+/* Small shared helpers. */
+(function () {
+  window.TS = window.TS || {};
+
+  TS.$ = function (sel, root) { return (root || document).querySelector(sel); };
+  TS.$$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  TS.el = function (tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === 'class') node.className = attrs[k];
+        else if (k === 'text') node.textContent = attrs[k];
+        else if (k === 'html') node.innerHTML = attrs[k];
+        else if (k.slice(0, 2) === 'on') node.addEventListener(k.slice(2), attrs[k]);
+        else if (attrs[k] !== null && attrs[k] !== undefined) node.setAttribute(k, attrs[k]);
+      });
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  };
+
+  var toastEl = null, toastTimer = null;
+  TS.toast = function (msg, ms) {
+    if (!toastEl) toastEl = TS.$('#studio-toast') || TS.$('#v-toast');
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 3400);
+  };
+
+  /* A-Frame is loaded on demand: the studio list does not need WebGL. */
+  var aframePromise = null;
+  TS.loadAframe = function () {
+    if (window.AFRAME) return Promise.resolve(window.AFRAME);
+    if (aframePromise) return aframePromise;
+    aframePromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/aframe@1.7.0/dist/aframe.min.js';
+      s.crossOrigin = 'anonymous';
+      s.onload = function () { resolve(window.AFRAME); };
+      s.onerror = function () { reject(new Error('Could not load the 360 renderer. Check your connection and reload.')); };
+      document.head.appendChild(s);
+    });
+    return aframePromise;
+  };
+
+  TS.uid = function (n) {
+    var chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+    var out = '';
+    var buf = new Uint8Array(n || 8);
+    (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach(function (_, i) { buf[i] = Math.floor(Math.random() * 256); });
+    for (var i = 0; i < buf.length; i++) out += chars[buf[i] % chars.length];
+    return out;
+  };
+
+  TS.slugify = function (text, fallback) {
+    var s = String(text || '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    return s || (fallback || 'room');
+  };
+
+  TS.titleCase = function (text) {
+    return String(text || '').replace(/\s+/g, ' ').trim().replace(/\S+/g, function (w) {
+      if (w.length > 1 && w === w.toUpperCase() && /[A-Z]/.test(w)) return w; // keep acronyms
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    });
+  };
+
+  TS.deg = function (rad) { return rad * 180 / Math.PI; };
+  TS.rad = function (deg) { return deg * Math.PI / 180; };
+
+  /* yaw/pitch in degrees -> cartesian on a sphere of radius r (camera space) */
+  TS.spherical = function (yawDeg, pitchDeg, r) {
+    var y = TS.rad(yawDeg), p = TS.rad(pitchDeg);
+    return {
+      x: r * Math.cos(p) * Math.sin(y),
+      y: r * Math.sin(p),
+      z: -r * Math.cos(p) * Math.cos(y)
+    };
+  };
+
+  TS.wrapDeg = function (d) {
+    d = ((d + 180) % 360 + 360) % 360 - 180;
+    return d;
+  };
+})();

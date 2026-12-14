@@ -1,0 +1,897 @@
+/* Tour Studio: upload renders, link doorways, publish a link. */
+(function () {
+  if (new URLSearchParams(location.search).get('t')) return; // viewer mode
+
+  var studio = TS.$('#studio');
+  studio.hidden = false;
+
+  var state = { id: null, title: '', publishedUrl: '', rooms: [] };
+  var saveTimer = null;
+
+  /* ---------------------------------------------------------------- draft */
+
+  function persistNow() {
+    TS.draft.save({
+      id: state.id,
+      title: state.title,
+      publishedUrl: state.publishedUrl,
+      rooms: state.rooms.map(function (r) {
+        return { id: r.id, name: r.name, slug: r.slug, view: r.view || 0, w: r.w, h: r.h, hotspots: r.hotspots };
+      })
+    });
+  }
+  function persist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persistNow, 300);
+  }
+
+  function roomById(id) {
+    for (var i = 0; i < state.rooms.length; i++) if (state.rooms[i].id === id) return state.rooms[i];
+    return null;
+  }
+
+  /* ---------------------------------------------------------- image intake */
+
+  function loadBitmap(file) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(file).catch(function () { return loadViaImg(file); });
+    }
+    return loadViaImg(file);
+  }
+
+  function loadViaImg(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var im = new Image();
+      im.onload = function () {
+        resolve({ width: im.naturalWidth, height: im.naturalHeight, _img: im, close: function () { URL.revokeObjectURL(url); } });
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode failed')); };
+      im.src = url;
+    });
+  }
+
+  function prepareImage(file) {
+    if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp)$/i.test(file.name || '')) {
+      return Promise.reject(new Error('That is not an image file. Use a jpg or png.'));
+    }
+    return loadBitmap(file).then(function (bmp) {
+      var ratio = bmp.width / bmp.height;
+      if (Math.abs(ratio - 2) > 0.1) {
+        throw new Error('It is ' + bmp.width + '×' + bmp.height + ' (' + ratio.toFixed(2) + ':1). A 360 photo has to be 2:1, exactly twice as wide as tall.');
+      }
+      if (bmp.width < 1000) {
+        throw new Error('It is only ' + bmp.width + 'px wide. Export the panorama at 2048px or wider so it looks sharp.');
+      }
+      var w = Math.min(bmp.width, 4096);
+      var h = Math.round(w / 2);
+      var canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      if (bmp.close) bmp.close();
+      return new Promise(function (resolve, reject) {
+        canvas.toBlob(function (blob) {
+          if (!blob) return reject(new Error('Could not process that image.'));
+          resolve({ blob: blob, w: w, h: h });
+        }, 'image/jpeg', 0.86);
+      });
+    });
+  }
+
+  function roomNameFromFile(filename) {
+    var base = String(filename || '').replace(/\.[^.]+$/, '');
+    base = base.replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    base = TS.titleCase(base) || 'Room';
+    var name = base, n = 2;
+    while (state.rooms.some(function (r) { return r.name.toLowerCase() === name.toLowerCase(); })) {
+      name = base + ' ' + n;
+      n++;
+    }
+    return name;
+  }
+
+  function uniqueSlug(name) {
+    var s = TS.slugify(name, 'room');
+    var out = s, n = 2;
+    while (state.rooms.some(function (r) { return r.slug === out; })) { out = s + '-' + n; n++; }
+    return out;
+  }
+
+  /* ------------------------------------------------------------- upload UI */
+
+  var logEl = TS.$('#upload-log');
+
+  function logReset() {
+    logEl.innerHTML = '';
+    logEl.hidden = true;
+  }
+
+  function logAdd(name, message, kind) {
+    logEl.hidden = false;
+    var item = TS.el('div', { class: 'log-item ' + (kind || '') });
+    item.appendChild(TS.el('b', { text: name }));
+    item.appendChild(document.createTextNode(' — ' + message));
+    logEl.appendChild(item);
+  }
+
+  function addFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    logReset();
+    var chain = Promise.resolve();
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        return prepareImage(file).then(function (prep) {
+          var name = roomNameFromFile(file.name);
+          var room = {
+            id: 'r' + TS.uid(6),
+            name: name,
+            slug: uniqueSlug(name),
+            view: 0,
+            w: prep.w,
+            h: prep.h,
+            hotspots: [],
+            blob: prep.blob,
+            url: URL.createObjectURL(prep.blob)
+          };
+          state.rooms.push(room);
+          logAdd(file.name, 'added as “' + name + '”', 'good');
+          renderRooms();
+          return TS.draft.putBlob(room.id, prep.blob).catch(function () {});
+        }).catch(function (err) {
+          logAdd(file.name, err.message || 'could not be added', 'bad');
+        });
+      });
+    });
+    chain.then(function () {
+      persist();
+      updatePublishState();
+    });
+  }
+
+  /* ------------------------------------------------------------- room list */
+
+  function renderRooms() {
+    var list = TS.$('#room-list');
+    list.innerHTML = '';
+    var head = TS.$('#rooms-head');
+    head.hidden = state.rooms.length === 0;
+    TS.$('#rooms-empty').hidden = state.rooms.length > 0;
+    TS.$('#room-count').textContent = String(state.rooms.length);
+
+    state.rooms.forEach(function (room) {
+      var thumb = TS.el('div', { class: 'room-thumb' });
+      if (room.url) thumb.style.backgroundImage = 'url("' + room.url + '")';
+
+      var nameInput = TS.el('input', { class: 'room-name', type: 'text', value: room.name, 'aria-label': 'Room name' });
+      nameInput.addEventListener('click', function (e) { e.stopPropagation(); });
+      nameInput.addEventListener('change', function () {
+        var next = nameInput.value.trim() || 'Room';
+        room.name = next;
+        room.slug = uniqueSlug(next);
+        renderRooms();
+        persist();
+        updatePublishState();
+      });
+
+      var count = room.hotspots.length;
+      var sub = TS.el('div', {
+        class: 'room-sub',
+        text: count ? count + ' doorway' + (count === 1 ? '' : 's') : 'No doorways yet'
+      });
+
+      var meta = TS.el('div', { class: 'room-meta' }, [nameInput, sub]);
+
+      var openBtn = TS.el('button', { class: 'btn gold sm', type: 'button', text: 'Open' });
+      openBtn.addEventListener('click', function (e) { e.stopPropagation(); openEditor(room); });
+
+      var delBtn = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': 'Delete ' + room.name });
+      delBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!window.confirm('Delete ' + room.name + '?')) return;
+        removeRoom(room);
+      });
+
+      var card = TS.el('li', { class: 'room-card', 'data-room': room.id }, [
+        thumb, meta, TS.el('div', { class: 'room-actions' }, [openBtn, delBtn])
+      ]);
+      card.addEventListener('click', function () { openEditor(room); });
+      list.appendChild(card);
+    });
+  }
+
+  function removeRoom(room) {
+    state.rooms = state.rooms.filter(function (r) { return r.id !== room.id; });
+    // drop doorways that pointed at it
+    state.rooms.forEach(function (r) {
+      r.hotspots = r.hotspots.filter(function (h) { return h.to !== room.id; });
+    });
+    if (room.url) URL.revokeObjectURL(room.url);
+    TS.draft.delBlob(room.id).catch(function () {});
+    renderRooms();
+    persist();
+    updatePublishState();
+  }
+
+  function updatePublishState() {
+    var btn = TS.$('#btn-publish');
+    var linkBtn = TS.$('#btn-link');
+    var hint = TS.$('#publish-hint');
+    var n = state.rooms.length;
+    var linked = state.rooms.filter(function (r) { return r.hotspots.length > 0; }).length;
+    var needsLinking = n >= 2 && linked < n;
+
+    linkBtn.hidden = n < 2;
+    linkBtn.textContent = linked ? 'Keep linking doorways' : 'Link the tour';
+    linkBtn.className = 'btn wide ' + (needsLinking ? 'gold' : 'ghost');
+
+    btn.disabled = n === 0;
+    btn.className = 'btn wide ' + (n && !needsLinking ? 'gold' : 'ghost');
+
+    if (!n) {
+      hint.textContent = 'Add at least one room to publish.';
+    } else if (state.publishedUrl) {
+      hint.textContent = 'Published. Publish again to update the same link.';
+    } else if (needsLinking) {
+      hint.textContent = linked + ' of ' + n + ' rooms linked. Link the doorways first, then publish.';
+    } else {
+      hint.textContent = n + ' room' + (n === 1 ? '' : 's') + ' ready. Publishing uploads the photos and gives you a link.';
+    }
+  }
+
+  /* ----------------------------------------------------------- link wizard */
+
+  var wiz = { active: false, startId: null, visited: {} };
+
+  function openStartPicker() {
+    if (state.rooms.length < 2) {
+      TS.toast('Add at least two rooms first: a doorway has to lead somewhere.');
+      return;
+    }
+    var list = TS.$('#start-rooms');
+    list.innerHTML = '';
+    state.rooms.forEach(function (room) {
+      var thumb = TS.el('span', { class: 'start-thumb' });
+      if (room.url) thumb.style.backgroundImage = 'url("' + room.url + '")';
+      var b = TS.el('button', { class: 'start-room', type: 'button' }, [
+        thumb,
+        TS.el('span', { class: 'start-name', text: room.name })
+      ]);
+      b.addEventListener('click', function () {
+        TS.$('#start-modal').hidden = true;
+        beginWizard(room.id);
+      });
+      list.appendChild(b);
+    });
+    TS.$('#start-modal').hidden = false;
+  }
+
+  function beginWizard(startId) {
+    wiz.active = true;
+    wiz.startId = startId;
+    wiz.visited = {};
+    wiz.visited[startId] = true;
+    var room = roomById(startId);
+    if (!room) return;
+    openEditor(room, { wizard: true });
+  }
+
+  function nextRoomId() {
+    if (ed.room) {
+      for (var i = 0; i < ed.room.hotspots.length; i++) {
+        var t = ed.room.hotspots[i].to;
+        if (t && roomById(t) && !wiz.visited[t]) return t;
+      }
+    }
+    return firstUnvisitedId();
+  }
+
+  function firstUnvisitedId() {
+    for (var i = 0; i < state.rooms.length; i++) {
+      if (!wiz.visited[state.rooms[i].id]) return state.rooms[i].id;
+    }
+    return null;
+  }
+
+  function showNextSheet(targetId) {
+    var target = roomById(targetId);
+    var room = ed.room;
+    TS.$('#hs-sheet').hidden = true;
+    TS.$('#hs-list').hidden = true;
+    TS.$('#hs-next-title').textContent = 'Doorway to ' + (target ? target.name : 'that room') + ' saved';
+
+    var nextId = nextRoomId();
+    var next = nextId ? roomById(nextId) : null;
+    TS.$('#hs-next-text').textContent = next
+      ? 'Any more doorways out of ' + (room ? room.name : 'this room') + '? If not, next is ' + next.name + '.'
+      : 'That is every room linked.';
+    TS.$('#hs-next-room').hidden = !next;
+    TS.$('#hs-next-skip').hidden = !next;
+    TS.$('#hs-next-finish').hidden = !!next;
+    TS.$('#hs-next').hidden = false;
+    renderMarkers();
+  }
+
+  function wizardGoToRoom(roomId) {
+    if (!roomId) { wizardFinish(); return; }
+    wiz.visited[roomId] = true;
+    var room = roomById(roomId);
+    if (!room) { wizardFinish(); return; }
+    TS.$('#hs-next').hidden = true;
+    openEditor(room, { wizard: true });
+  }
+
+  function wizardFinish() {
+    TS.$('#hs-next').hidden = true;
+    closeEditor();
+    publish();
+  }
+
+  /* ---------------------------------------------------------------- editor */
+
+  var ed = { room: null, scene: null, ready: false, pending: null, editing: null, down: null };
+
+  function openEditor(room, opts) {
+    opts = opts || {};
+    if (!opts.wizard) wiz.active = false;
+    ed.room = room;
+    ed.pending = null;
+    ed.editing = null;
+    TS.$('#editor').hidden = false;
+    refreshEditorHeader();
+    closeSheets();
+    TS.$('#editor-hint').textContent = wiz.active
+      ? 'Tap the doorway in this photo that leads to another room'
+      : (room.hotspots.length ? 'Tap another doorway to link it' : 'Tap a doorway in the photo to link it to another room');
+    ensureEditorScene().then(function () {
+      var cam = TS.$('#ed-cam');
+      if (cam) cam.setAttribute('rotation', '0 0 0');
+      var sky = TS.$('#ed-sky');
+      sky.setAttribute('rotation', '0 ' + (room.view || 0) + ' 0');
+      sky.setAttribute('src', room.url);
+      renderMarkers();
+    }).catch(function (err) {
+      TS.toast(err.message || 'The 360 viewer could not start.');
+      TS.$('#editor').hidden = true;
+    });
+  }
+
+  function refreshEditorHeader() {
+    if (!ed.room) return;
+    TS.$('#editor-room-name').textContent = ed.room.name;
+    var n = ed.room.hotspots.length;
+    var sub = n + ' doorway' + (n === 1 ? '' : 's');
+    if (wiz.active) {
+      var seen = Object.keys(wiz.visited).length;
+      sub = 'Room ' + seen + ' of ' + state.rooms.length + ' · ' + sub;
+    }
+    TS.$('#editor-room-sub').textContent = sub;
+    TS.$('#doorway-count').textContent = String(n);
+  }
+
+  function ensureEditorScene() {
+    if (ed.ready) return Promise.resolve();
+    return TS.loadAframe().then(function () {
+      if (ed.ready) return;
+      var wrap = TS.$('#editor-scene');
+      wrap.innerHTML = [
+        '<a-scene id="ed-scene" embedded vr-mode-ui="enabled: false" loading-screen="enabled: false"',
+        '  renderer="antialias: true; colorManagement: true" background="color: #000">',
+        '  <a-sky id="ed-sky" rotation="0 0 0"></a-sky>',
+        '  <a-camera id="ed-cam" position="0 1.6 0" fov="76" look-controls="pointerLockEnabled: false" wasd-controls="enabled: false"></a-camera>',
+        '</a-scene>'
+      ].join('');
+      var scene = TS.$('#ed-scene');
+      return new Promise(function (resolve) {
+        if (scene.hasLoaded) return resolve();
+        scene.addEventListener('loaded', function () { resolve(); });
+      }).then(function () {
+        ed.scene = scene;
+        var canvas = scene.canvas;
+        canvas.addEventListener('pointerdown', onPointerDown);
+        canvas.addEventListener('pointerup', onPointerUp);
+        scene.addEventListener('tick', onTick);
+        ed.ready = true;
+      });
+    });
+  }
+
+  function closeEditor() {
+    TS.$('#editor').hidden = true;
+    TS.$('#hs-next').hidden = true;
+    wiz.active = false;
+    closeSheets();
+    ed.room = null;
+    renderRooms();
+    updatePublishState();
+  }
+
+  function closeSheets() {
+    TS.$('#hs-sheet').hidden = true;
+    TS.$('#hs-list').hidden = true;
+    ed.pending = null;
+    ed.editing = null;
+    renderMarkers();
+  }
+
+  function onPointerDown(e) {
+    ed.down = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }
+
+  function onPointerUp(e) {
+    var down = ed.down;
+    ed.down = null;
+    if (!down || !ed.room) return;
+    var moved = Math.sqrt(Math.pow(e.clientX - down.x, 2) + Math.pow(e.clientY - down.y, 2));
+    if (moved > 12 || Date.now() - down.t > 700) return; // that was a look-around drag
+    if (!TS.$('#hs-sheet').hidden || !TS.$('#hs-list').hidden) return;
+    var hit = pointToYawPitch(e.clientX, e.clientY);
+    if (!hit) return;
+    openHotspotSheet(null, hit);
+  }
+
+  function pointToYawPitch(clientX, clientY) {
+    var cam = TS.$('#ed-cam');
+    if (!cam || !cam.components || !cam.components.camera || !ed.scene) return null;
+    var canvas = ed.scene.canvas;
+    var rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    var ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+    var ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+    var fov = cam.getAttribute('fov') || 76;
+    var tanV = Math.tan(TS.rad(fov) / 2);
+    var THREE = AFRAME.THREE;
+    var v = new THREE.Vector3(ndcX * tanV * (rect.width / rect.height), ndcY * tanV, -1).normalize();
+    v.applyQuaternion(cam.object3D.getWorldQuaternion(new THREE.Quaternion()));
+    var worldYaw = TS.deg(Math.atan2(v.x, -v.z));
+    var pitch = TS.deg(Math.asin(Math.max(-1, Math.min(1, v.y))));
+    return {
+      yaw: TS.wrapDeg(worldYaw + (ed.room.view || 0)),
+      pitch: Math.round(pitch * 10) / 10
+    };
+  }
+
+  function openHotspotSheet(existing, hit) {
+    var room = ed.room;
+    if (!room) return;
+    if (!existing && state.rooms.length < 2) {
+      TS.toast('Add another room first: a doorway has to lead somewhere.');
+      return;
+    }
+    ed.editing = existing || null;
+    ed.pending = hit || null;
+
+    var sel = TS.$('#hs-target');
+    sel.innerHTML = '';
+    var others = state.rooms.filter(function (r) { return r.id !== room.id; });
+    if (wiz.active) {
+      others.sort(function (a, b) {
+        var av = wiz.visited[a.id] ? 1 : 0;
+        var bv = wiz.visited[b.id] ? 1 : 0;
+        return av - bv;
+      });
+    }
+    others.forEach(function (r) {
+      var o = document.createElement('option');
+      o.value = r.id;
+      o.textContent = r.name;
+      sel.appendChild(o);
+    });
+
+    var targetId = existing ? existing.to : sel.options[0].value;
+    sel.value = targetId;
+    var targetRoom = roomById(targetId);
+    TS.$('#hs-label').value = existing ? existing.label : (targetRoom ? targetRoom.name : '');
+    TS.$('#hs-title').textContent = existing ? 'Edit this doorway' : 'Link this doorway';
+    TS.$('#hs-save').textContent = existing ? 'Save doorway' : 'Add doorway';
+    TS.$('#hs-delete').hidden = !existing;
+    TS.$('#hs-coords').textContent = existing
+      ? 'Pointing at ' + Math.round(existing.yaw) + '° around, ' + Math.round(existing.pitch) + '° up.'
+      : 'Placed at ' + Math.round(hit.yaw) + '° around, ' + Math.round(hit.pitch) + '° up. Not right? Cancel and tap again.';
+
+    TS.$('#hs-list').hidden = true;
+    TS.$('#hs-sheet').hidden = false;
+    renderMarkers();
+  }
+
+  function saveHotspot() {
+    var room = ed.room;
+    if (!room) return;
+    var to = TS.$('#hs-target').value;
+    var targetRoom = roomById(to);
+    var label = TS.$('#hs-label').value.trim() || (targetRoom ? targetRoom.name : 'Next room');
+    var wasEditing = !!ed.editing;
+
+    if (wasEditing) {
+      ed.editing.to = to;
+      ed.editing.label = label;
+    } else if (ed.pending) {
+      room.hotspots.push({
+        id: 'h' + TS.uid(6),
+        yaw: Math.round(ed.pending.yaw * 10) / 10,
+        pitch: Math.round(ed.pending.pitch * 10) / 10,
+        to: to,
+        label: label
+      });
+    }
+
+    ed.pending = null;
+    ed.editing = null;
+    TS.$('#hs-sheet').hidden = true;
+    refreshEditorHeader();
+    renderRooms();
+    persist();
+    updatePublishState();
+
+    if (wiz.active && !wasEditing) {
+      wiz.visited[to] = true;
+      renderMarkers();
+      showNextSheet(to);
+    } else {
+      closeSheets();
+      TS.toast('Doorway saved');
+    }
+  }
+
+  function deleteHotspot() {
+    if (!ed.editing || !ed.room) return;
+    var id = ed.editing.id;
+    ed.room.hotspots = ed.room.hotspots.filter(function (h) { return h.id !== id; });
+    closeSheets();
+    refreshEditorHeader();
+    renderRooms();
+    persist();
+    updatePublishState();
+    TS.toast('Doorway deleted');
+  }
+
+  function setEntryView() {
+    var room = ed.room;
+    if (!room) return;
+    var cam = TS.$('#ed-cam');
+    var THREE = AFRAME.THREE;
+    var dir = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.object3D.getWorldQuaternion(new THREE.Quaternion()));
+    var worldYaw = TS.deg(Math.atan2(dir.x, -dir.z));
+    room.view = Math.round(TS.wrapDeg(worldYaw + (room.view || 0)));
+    cam.setAttribute('rotation', '0 0 0');
+    TS.$('#ed-sky').setAttribute('rotation', '0 ' + room.view + ' 0');
+    persist();
+    renderMarkers();
+    TS.toast('This room will open facing here');
+  }
+
+  /* doorway markers, projected from 3D to screen */
+  var tickCount = 0;
+  function onTick() {
+    if (++tickCount % 3) return;
+    updateMarkerPositions();
+  }
+
+  function renderMarkers() {
+    var layer = TS.$('#editor-markers');
+    if (!layer) return;
+    layer.innerHTML = '';
+    if (!ed.room) return;
+    ed.room.hotspots.forEach(function (hs) {
+      var btn = TS.el('button', { class: 'marker', type: 'button' }, [
+        TS.el('span', { class: 'marker-dot' }),
+        TS.el('span', { text: hs.label })
+      ]);
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openHotspotSheet(hs, null);
+      });
+      hs._el = btn;
+      layer.appendChild(btn);
+    });
+    if (ed.pending && !ed.editing) {
+      var pending = TS.el('div', { class: 'marker pending' }, [
+        TS.el('span', { class: 'marker-dot' }),
+        TS.el('span', { text: 'new doorway' })
+      ]);
+      pending._pending = ed.pending;
+      layer.appendChild(pending);
+      ed.pendingEl = pending;
+    } else {
+      ed.pendingEl = null;
+    }
+    updateMarkerPositions();
+  }
+
+  function updateMarkerPositions() {
+    if (!ed.room || !ed.scene || !ed.scene.canvas) return;
+    var cam = TS.$('#ed-cam');
+    if (!cam || !cam.components || !cam.components.camera) return;
+    var camera = cam.components.camera.camera;
+    var canvas = ed.scene.canvas;
+    var w = canvas.clientWidth || canvas.offsetWidth;
+    var h = canvas.clientHeight || canvas.offsetHeight;
+    if (!w || !h) return;
+    var THREE = AFRAME.THREE;
+    var v = new THREE.Vector3();
+
+    function place(el, yaw, pitch) {
+      var p = TS.spherical(yaw - (ed.room.view || 0), pitch, 8);
+      v.set(p.x, 1.6 + p.y, p.z).project(camera);
+      var visible = v.z < 1;
+      el.style.display = visible ? '' : 'none';
+      if (!visible) return;
+      el.style.left = ((v.x * 0.5 + 0.5) * w) + 'px';
+      el.style.top = ((-v.y * 0.5 + 0.5) * h) + 'px';
+    }
+
+    ed.room.hotspots.forEach(function (hs) {
+      if (hs._el) place(hs._el, hs.yaw, hs.pitch);
+    });
+    if (ed.pendingEl && ed.pendingEl._pending) place(ed.pendingEl, ed.pendingEl._pending.yaw, ed.pendingEl._pending.pitch);
+  }
+
+  /* --------------------------------------------------------------- publish */
+
+  function setProgress(fraction, step) {
+    TS.$('#pub-bar').style.width = Math.max(4, Math.round(fraction * 100)) + '%';
+    if (step) TS.$('#pub-step').textContent = step;
+  }
+
+  function showPublishModal() {
+    TS.$('#publish-modal').hidden = false;
+    TS.$('#pub-progress').hidden = false;
+    TS.$('#pub-done').hidden = true;
+    TS.$('#pub-error').hidden = true;
+    TS.$('#pub-status').textContent = 'Publishing…';
+    setProgress(0.05, 'Getting ready');
+  }
+
+  function showPublishError(message) {
+    TS.$('#publish-modal').hidden = false;
+    TS.$('#pub-progress').hidden = true;
+    TS.$('#pub-done').hidden = true;
+    TS.$('#pub-error').hidden = false;
+    TS.$('#pub-error-text').textContent = message;
+  }
+
+  function tourWarnings() {
+    var out = [];
+    var byId = {};
+    state.rooms.forEach(function (r) { byId[r.id] = r; });
+    state.rooms.forEach(function (r) {
+      if (!r.hotspots.length) {
+        out.push(r.name + ' has no doorways yet, so visitors can only reach it from the room list.');
+        return;
+      }
+      r.hotspots.forEach(function (h) {
+        var t = byId[h.to];
+        if (!t) return;
+        var back = t.hotspots.some(function (b) { return b.to === r.id; });
+        if (!back) out.push('No way back from ' + t.name + ' to ' + r.name + ' yet.');
+      });
+    });
+    return out.filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 4);
+  }
+
+  function publish() {
+    if (!state.rooms.length) return;
+    if (!TS.store.configured()) {
+      showPublishError('Storage is not set up in this build, so publishing cannot work yet.');
+      return;
+    }
+    showPublishModal();
+
+    var id = state.id || TS.uid(8);
+    var title = (TS.$('#tour-title').value || '').trim() || '360 walkthrough';
+    var data = { title: title, rooms: [], hotspots: {} };
+    var total = state.rooms.length;
+
+    var chain = Promise.resolve();
+    state.rooms.forEach(function (room, i) {
+      chain = chain.then(function () {
+        setProgress(0.05 + (i / total) * 0.85, 'Uploading ' + room.name + ' (' + (i + 1) + ' of ' + total + ')');
+        var path = id + '/' + room.slug + '.jpg';
+        return TS.store.uploadImage(path, room.blob).then(function (url) {
+          data.rooms.push({
+            id: room.id,
+            name: room.name,
+            slug: room.slug,
+            view: room.view || 0,
+            img: url,
+            w: room.w,
+            h: room.h
+          });
+          data.hotspots[room.id] = room.hotspots.map(function (h) {
+            return { id: h.id, yaw: h.yaw, pitch: h.pitch, to: h.to, label: h.label };
+          });
+        });
+      });
+    });
+
+    chain.then(function () {
+      setProgress(0.94, 'Saving the tour');
+      return TS.store.saveTour({ id: id, title: title, data: data });
+    }).then(function () {
+      state.id = id;
+      state.title = title;
+      var storeParam = new URLSearchParams(location.search).get('store');
+      var link = location.origin + location.pathname + '?t=' + id + (storeParam ? '&store=' + encodeURIComponent(storeParam) : '');
+      state.publishedUrl = link;
+      persistNow();
+      setProgress(1, 'Done');
+
+      TS.$('#pub-progress').hidden = true;
+      TS.$('#pub-done').hidden = false;
+      TS.$('#pub-link').value = link;
+      TS.$('#pub-open').href = link + '#' + (data.rooms[0] ? data.rooms[0].slug : '');
+      var warn = tourWarnings();
+      var warnEl = TS.$('#pub-warn');
+      if (warn.length) {
+        warnEl.hidden = false;
+        warnEl.textContent = 'Check before sending: ' + warn.join(' ');
+      } else {
+        warnEl.hidden = true;
+      }
+      updatePublishState();
+    }).catch(function (err) {
+      showPublishError(err.message || 'Something went wrong while publishing.');
+    });
+  }
+
+  function copyLink() {
+    var input = TS.$('#pub-link');
+    var text = input.value;
+    function fallback() {
+      input.select();
+      input.setSelectionRange(0, text.length);
+      try { document.execCommand('copy'); TS.toast('Link copied'); } catch (e) { TS.toast('Long-press the link to copy it'); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { TS.toast('Link copied'); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  /* ------------------------------------------------------------------ boot */
+
+  function boot() {
+    var d = TS.draft.load();
+    if (d && d.rooms && d.rooms.length) {
+      state.id = d.id || null;
+      state.title = d.title || '';
+      state.publishedUrl = d.publishedUrl || '';
+      TS.$('#tour-title').value = state.title;
+
+      var chain = Promise.resolve();
+      d.rooms.forEach(function (saved) {
+        chain = chain.then(function () {
+          return TS.draft.getBlob(saved.id).catch(function () { return null; }).then(function (blob) {
+            if (!blob) return;
+            state.rooms.push({
+              id: saved.id,
+              name: saved.name,
+              slug: saved.slug,
+              view: saved.view || 0,
+              w: saved.w,
+              h: saved.h,
+              hotspots: saved.hotspots || [],
+              blob: blob,
+              url: URL.createObjectURL(blob)
+            });
+          });
+        });
+      });
+      chain.then(function () {
+        renderRooms();
+        updatePublishState();
+        if (state.rooms.length) TS.toast('Picked up where you left off');
+      });
+    } else {
+      renderRooms();
+      updatePublishState();
+    }
+
+    var input = TS.$('#file-input');
+    var drop = TS.$('#dropzone');
+
+    drop.addEventListener('click', function () { input.click(); });
+    drop.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+    });
+    TS.$('#btn-add-more').addEventListener('click', function () { input.click(); });
+    input.addEventListener('change', function () {
+      addFiles(input.files);
+      input.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+    });
+    drop.addEventListener('drop', function (e) {
+      if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+    });
+
+    TS.$('#tour-title').addEventListener('input', function (e) {
+      state.title = e.target.value;
+      persist();
+    });
+
+    TS.$('#btn-publish').addEventListener('click', publish);
+    TS.$('#pub-copy').addEventListener('click', copyLink);
+    TS.$('#pub-close').addEventListener('click', function () { TS.$('#publish-modal').hidden = true; });
+    TS.$('#pub-retry').addEventListener('click', publish);
+    TS.$('#pub-error-close').addEventListener('click', function () { TS.$('#publish-modal').hidden = true; });
+
+    TS.$('#btn-editor-back').addEventListener('click', closeEditor);
+    TS.$('#btn-editor-doorways').addEventListener('click', function () {
+      if (!ed.room) return;
+      var open = !TS.$('#hs-list').hidden;
+      closeSheets();
+      if (open) return;
+      renderHotspotList();
+      TS.$('#hs-list').hidden = false;
+    });
+    TS.$('#hs-cancel').addEventListener('click', closeSheets);
+    TS.$('#hs-save').addEventListener('click', saveHotspot);
+    TS.$('#hs-delete').addEventListener('click', deleteHotspot);
+    TS.$('#hs-list-close').addEventListener('click', closeSheets);
+    TS.$('#hs-setview').addEventListener('click', setEntryView);
+
+    TS.$('#hs-target').addEventListener('change', function (e) {
+      var label = TS.$('#hs-label');
+      var prevNames = state.rooms.map(function (r) { return r.name.toLowerCase(); });
+      var current = label.value.trim().toLowerCase();
+      var t = roomById(e.target.value);
+      if (!current || prevNames.indexOf(current) !== -1) label.value = t ? t.name : '';
+    });
+
+    TS.$('#btn-help').addEventListener('click', function () { TS.$('#help-modal').hidden = false; });
+    TS.$('#help-close').addEventListener('click', function () { TS.$('#help-modal').hidden = true; });
+
+    TS.$('#btn-link').addEventListener('click', openStartPicker);
+    TS.$('#start-cancel').addEventListener('click', function () { TS.$('#start-modal').hidden = true; });
+
+    TS.$('#hs-next-more').addEventListener('click', function () {
+      TS.$('#hs-next').hidden = true;
+      ed.pending = null;
+      renderMarkers();
+      TS.$('#editor-hint').textContent = 'Tap the next doorway in this photo';
+    });
+    TS.$('#hs-next-room').addEventListener('click', function () { wizardGoToRoom(nextRoomId()); });
+    TS.$('#hs-next-skip').addEventListener('click', function () { wizardGoToRoom(firstUnvisitedId()); });
+    TS.$('#hs-next-finish').addEventListener('click', wizardFinish);
+
+    window.addEventListener('beforeunload', function () { if (state.rooms.length) persistNow(); });
+  }
+
+  function renderHotspotList() {
+    if (!ed.room) return;
+    var list = TS.$('#hs-items');
+    list.innerHTML = '';
+    var none = TS.$('#hs-none');
+    none.hidden = ed.room.hotspots.length > 0;
+
+    ed.room.hotspots.forEach(function (hs) {
+      var target = roomById(hs.to);
+      var item = TS.el('li', { class: 'hs-item' }, [
+        TS.el('div', { class: 'hs-text' }, [
+          document.createTextNode(hs.label),
+          TS.el('small', { text: 'to ' + (target ? target.name : 'a deleted room') })
+        ])
+      ]);
+      var edit = TS.el('button', { class: 'btn ghost sm', type: 'button', text: 'Edit' });
+      edit.addEventListener('click', function () { openHotspotSheet(hs, null); });
+      var del = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': 'Delete doorway to ' + hs.label });
+      del.addEventListener('click', function () {
+        ed.editing = hs;
+        deleteHotspot();
+      });
+      item.appendChild(edit);
+      item.appendChild(del);
+      list.appendChild(item);
+    });
+  }
+
+  boot();
+})();
