@@ -349,7 +349,7 @@
       if (cam) cam.setAttribute('rotation', '0 0 0');
       var sky = TS.$('#ed-sky');
       sky.setAttribute('rotation', '0 ' + (room.view || 0) + ' 0');
-      sky.setAttribute('src', room.url);
+      sky.setAttribute('tex-src', room.url);
       renderMarkers();
     }).catch(function (err) {
       TS.toast(err.message || 'The 360 viewer could not start.');

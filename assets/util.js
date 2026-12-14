@@ -31,15 +31,52 @@
   };
 
   /* A-Frame is loaded on demand: the studio list does not need WebGL. */
+  function registerComponents() {
+    if (!window.AFRAME || AFRAME.components['tex-src']) return;
+    /* Loads a texture from a URL or a blob: URL ourselves and puts it on the
+       material. A-Frame's own loader asks for the image in CORS mode, which
+       blob URLs from the uploader refuse, so a room preview would render white. */
+    AFRAME.registerComponent('tex-src', {
+      schema: { type: 'string' },
+      update: function (oldData) {
+        var url = this.data;
+        if (!url || url === this.current) return;
+        this.current = url;
+        var el = this.el;
+        var self = this;
+        var img = new Image();
+        img.decoding = 'async';
+        img.onload = function () {
+          if (self.current !== url) return;
+          var matComp = el.components.material;
+          if (!matComp || !matComp.material) return;
+          var THREE = AFRAME.THREE;
+          var tex = new THREE.Texture(img);
+          if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+          tex.needsUpdate = true;
+          tex.anisotropy = 4;
+          var m = matComp.material;
+          if (m.map && m.map !== tex) m.map.dispose();
+          m.map = tex;
+          if (m.color) m.color.set('#FFFFFF');
+          m.needsUpdate = true;
+          el.emit('tex-loaded');
+        };
+        img.onerror = function () { el.emit('tex-error'); };
+        img.src = url;
+      }
+    });
+  }
+
   var aframePromise = null;
   TS.loadAframe = function () {
-    if (window.AFRAME) return Promise.resolve(window.AFRAME);
+    if (window.AFRAME) { registerComponents(); return Promise.resolve(window.AFRAME); }
     if (aframePromise) return aframePromise;
     aframePromise = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = 'https://cdn.jsdelivr.net/npm/aframe@1.7.0/dist/aframe.min.js';
       s.crossOrigin = 'anonymous';
-      s.onload = function () { resolve(window.AFRAME); };
+      s.onload = function () { registerComponents(); resolve(window.AFRAME); };
       s.onerror = function () { reject(new Error('Could not load the 360 renderer. Check your connection and reload.')); };
       document.head.appendChild(s);
     });

@@ -105,7 +105,7 @@
 
       var sprite = TS.labelSprite(h.label || ROOMS[targetSlug].name);
       var label = document.createElement('a-image');
-      label.setAttribute('src', sprite.url);
+      label.setAttribute('tex-src', sprite.url);
       label.setAttribute('position', '0 -0.62 0');
       label.setAttribute('width', 2.9);
       label.setAttribute('height', 2.9 * sprite.ratio);
@@ -168,8 +168,8 @@
 
       var img = ROOMS[slug].img;
       sky.setAttribute('rotation', '0 ' + ROOMS[slug].view + ' 0');
-      sky.addEventListener('materialtextureloaded', done);
-      sky.setAttribute('src', img);
+      sky.addEventListener('tex-loaded', done);
+      sky.setAttribute('tex-src', img);
 
       // the texture event does not fire for a cached image, so probe it too
       var probe = new Image();
