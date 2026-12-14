@@ -525,7 +525,6 @@
     updatePublishState();
 
     if (wiz.active && !wasEditing) {
-      wiz.visited[to] = true;
       renderMarkers();
       showNextSheet(to);
     } else {
