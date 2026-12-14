@@ -704,9 +704,20 @@
   }
 
   function runPublish(company) {
+    var me = TS.auth.user() || {};
+    var start = state.id
+      ? TS.store.getTour(state.id).then(function (t) { return (t && t.owner_id === me.id) ? state.id : TS.uid(8); })
+          .catch(function () { return TS.uid(8); })
+      : Promise.resolve(TS.uid(8));
+    start.then(function (newId) {
+      state.id = newId;
+      runPublishNow(company, newId);
+    });
+  }
+
+  function runPublishNow(company, id) {
     showPublishModal();
 
-    var id = state.id || TS.uid(8);
     var title = (TS.$('#tour-title').value || '').trim() || '360 walkthrough';
     var data = { title: title, rooms: [], hotspots: {} };
     var total = state.rooms.length;

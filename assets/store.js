@@ -41,7 +41,8 @@
     [/COMPANY_DISABLED/, function () { return 'This company account is disabled. Contact the operator.'; }],
     [/NO_COMPANY/, function () { return 'Set up your company before publishing.'; }],
     [/duplicate key|already exists/i, function () { return 'That link name is already taken. Pick another one.'; }],
-    [/row-level security|permission denied|JWT|not authenticated/i, function () { return 'You are signed out, or the session expired. Sign in again.'; }]
+    [/row-level security/i, function () { return 'That tour link belongs to another account. Publish again and you get a fresh one.'; }],
+    [/permission denied|JWT|not authenticated/i, function () { return 'You are signed out, or the session expired. Sign in again.'; }]
   ];
 
   function fail(what, res, body) {
@@ -113,7 +114,7 @@
     },
 
     getTour: function (id) {
-      return rest(table() + '?id=eq.' + encodeURIComponent(id) + '&select=id,title,data,company_slug,published&limit=1')
+      return rest(table() + '?id=eq.' + encodeURIComponent(id) + '&select=id,title,data,company_slug,published,owner_id&limit=1')
         .then(function (res) { return json(res, 'Could not load the tour'); })
         .then(function (rows) { return (rows && rows[0]) || null; });
     },
