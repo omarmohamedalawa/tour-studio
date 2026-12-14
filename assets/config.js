@@ -1,9 +1,9 @@
-/* Storage config. The tour app talks straight to the storage service from the
-   browser; these two values are the public (anon) credentials, not secrets.
-   Fill them in after the storage project exists. */
+/* Storage config: Supabase project "tour-studio" (free plan).
+   The publishable key is public by design; row level security on the bucket and
+   the tours table is what actually guards access. */
 window.TS_CONFIG = {
-  supabaseUrl: "",
-  anonKey: "",
+  supabaseUrl: "https://aletokqglmxedwxtmbco.supabase.co",
+  anonKey: "sb_publishable_ikDCPPC-rD4xkaB70WDRew_0LqDjUFj",
   bucket: "tours",
   table: "tours"
 };
