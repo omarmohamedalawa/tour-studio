@@ -39,6 +39,21 @@
 
   function localized(message) { var e = new Error(message); e.localized = true; return e; }
 
+  /* Google sign-in hands back tokens only, no user object, so the id and email
+     come out of the token itself. */
+  function jwtBody(token) {
+    try {
+      var part = String(token || '').split('.')[1];
+      if (!part) return null;
+      part = part.replace(/-/g, '+').replace(/_/g, '/');
+      while (part.length % 4) part += '=';
+      var bin = atob(part);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    } catch (e) { return null; }
+  }
+
   function friendly(err) {
     var m = String((err && err.message) || '');
     if (/Invalid login credentials/i.test(m)) return localized(TS.t('auth.invalid'));
@@ -64,6 +79,36 @@
       return post('/auth/v1/token?grant_type=password', { email: email, password: password }).then(keep).catch(function (e) { throw friendly(e); });
     },
     signOut: function () { write(null); },
+
+    /* Google comes back with the session in the URL fragment. Adopt it once and
+       tidy the address bar. Returns {session}, {error} or null. */
+    adoptHash: function () {
+      var raw = String(location.hash || '').replace(/^#/, '');
+      if (!raw) return null;
+      var p;
+      try { p = new URLSearchParams(raw); } catch (e) { return null; }
+      var token = p.get('access_token');
+      var failed = p.get('error_description') || p.get('error');
+      if (!token && !failed) return null;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+      if (failed) return { error: localized(TS.t('auth.google')) };
+      var body = jwtBody(token);
+      var s = keep({
+        access_token: token,
+        refresh_token: p.get('refresh_token'),
+        expires_in: parseInt(p.get('expires_in'), 10) || 3600,
+        user: body ? { id: body.sub, email: body.email || '' } : null
+      });
+      return s ? { session: s } : { error: localized(TS.t('auth.google')) };
+    },
+
+    /* Where Supabase sends the visitor to pick a Google account, and where it
+       brings them back: this same sign-in screen, holding the return path. */
+    googleUrl: function (next) {
+      var here = location.origin + location.pathname.replace(/[^\/]*$/, '');
+      var back = here + 'login.html?next=' + encodeURIComponent(next || 'dashboard.html');
+      return url('/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back));
+    },
 
     /* Refresh when close to expiry. Resolves to the session or null. */
     ensure: function () {

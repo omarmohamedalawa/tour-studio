@@ -1,9 +1,22 @@
 /* Tour Studio: upload renders, link doorways, publish a link. */
 (function () {
-  if (new URLSearchParams(location.search).get('t')) return; // viewer mode
+  var params = new URLSearchParams(location.search);
+  /* A published tour link (?t=...) opens the viewer above and never needs an
+     account. Everything below is the studio, the editing surface, and it does. */
+  if (params.get('t')) return;
 
   var studio = TS.$('#studio');
-  studio.hidden = false;
+
+  /* No session, no studio. Sign in first, then come back to where they were
+     going: the tour they opened, if the dashboard sent them to one. */
+  function toSignIn() {
+    var edit = params.get('edit');
+    var next = 'index.html' + (edit ? '?edit=' + encodeURIComponent(edit) : '');
+    location.replace('login.html?next=' + encodeURIComponent(next));
+  }
+
+  TS.auth.adoptHash();
+  if (!TS.auth.signedIn()) { toSignIn(); return; }
 
   var state = { id: null, title: '', publishedUrl: '', rooms: [] };
   var saveTimer = null;
@@ -856,8 +869,14 @@
           : (ed.room.hotspots.length ? TS.t('ed.hint_more') : TS.t('ed.hint'));
       }
     });
-    var editId = new URLSearchParams(location.search).get('edit');
-    if (editId) loadForEdit(editId);
+    var editId = params.get('edit');
+    /* The studio stays hidden until the session is confirmed, so an expired or
+       revoked session never puts the editor on screen. */
+    TS.auth.ensure().then(function (s) {
+      if (!s) { toSignIn(); return; }
+      studio.hidden = false;
+      if (editId) loadForEdit(editId);
+    });
     paintCompany();
     var d = editId ? null : TS.draft.load();
     if (d && d.rooms && d.rooms.length) {

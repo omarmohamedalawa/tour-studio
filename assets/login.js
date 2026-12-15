@@ -3,6 +3,10 @@
   var next = params.get('next') || 'dashboard.html';
   var mode = 'in';
 
+  /* Back from Google: the session arrives in the URL fragment. */
+  var adopted = TS.auth.adoptHash();
+  if (adopted && adopted.session) { location.replace(target()); return; }
+
   function $(s) { return TS.$(s); }
 
   function target() {
@@ -25,6 +29,14 @@
     el.textContent = msg;
     el.hidden = false;
   }
+
+  $('#auth-google').addEventListener('click', function () {
+    var btn = $('#auth-google');
+    btn.disabled = true;
+    var label = btn.querySelector('span');
+    if (label) label.textContent = TS.t('l.google_busy');
+    location.href = TS.auth.googleUrl(target());
+  });
 
   $('#tab-in').addEventListener('click', function () { setMode('in'); });
   $('#tab-up').addEventListener('click', function () { setMode('up'); });
@@ -64,6 +76,8 @@
     document.title = TS.t('doc.login');
     setMode(mode);
   });
+
+  if (adopted && adopted.error) error(adopted.error.message);
 
   TS.auth.ensure().then(function (s) {
     if (s) location.replace(target());

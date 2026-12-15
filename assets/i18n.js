@@ -578,6 +578,18 @@
   "invite.failed": "كلمة المرور متحفظتش. جرّب كلمة مرور تانية أو حاول كمان شوية.",
   "invite.success": "تم حفظ كلمة المرور. دلوقتي تقدر تسجّل الدخول. شاشة الإدارة هتفتح بعد تفعيل صلاحيتك."
 });
+  Object.assign(DICT.en, {
+  "l.google": "Continue with Google",
+  "l.google_busy": "Taking you to Google…",
+  "l.or": "or",
+  "auth.google": "Google sign-in did not finish. Try again, or use your email and password."
+});
+  Object.assign(DICT.ar, {
+  "l.google": "كمّل بحساب جوجل",
+  "l.google_busy": "بنوديك على جوجل…",
+  "l.or": "أو",
+  "auth.google": "الدخول بجوجل مكمّلش. جرّب تاني، أو استخدم إيميلك والباسورد."
+});
   var KEY = 'ts.lang';
   var missing = [];
 
