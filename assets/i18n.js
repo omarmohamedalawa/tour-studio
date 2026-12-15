@@ -123,7 +123,7 @@
   "d.usage_full_pl": "Your plan is full ({n} tours). Delete a tour, or ask the operator to raise the plan.",
   "d.disabled_hint": "This account is disabled, so publishing is switched off. Contact the operator.",
   "d.no_credit": "No tour credits left. Ask the operator to add one.",
-  "d.private": "Your tours stay private until you publish one.",
+  "d.private": "Draft photos stay on this device until you press Publish. Once uploaded, anyone with a direct image link can open it, even if publishing fails or you hide the tour.",
   "d.tours": "Tours",
   "d.no_tours": "No tours yet. Tap New tour to build your first one.",
   "d.rooms_one": "{n} room · {state}",
@@ -314,15 +314,15 @@
   "e.publish_failed": "حصلت مشكلة وأنت بتنشر.",
   "e.start_failed": "مش عارف أبدأ النشر.",
   "d.plan": "{plan} · {tours} · {rooms}",
-  "d.usage_full": "باقتك خلصت ({n} جولة). احذف جولة، أو اطلب من المشغّل يرفع الباقة.",
-  "d.usage_full_pl": "باقتك خلصت ({n} جولات). احذف جولة، أو اطلب من المشغّل يرفع الباقة.",
+  "d.usage_full": "وصلت للحد الأقصى للجولات في باقتك. احذف جولة أو اطلب من المشغّل يغيّر الباقة.",
+  "d.usage_full_pl": "وصلت للحد الأقصى للجولات في باقتك. احذف جولة أو اطلب من المشغّل يغيّر الباقة.",
   "d.disabled_hint": "الحساب ده موقوف، فالنشر متقفل. كلّم المشغّل.",
   "d.no_credit": "مفيش رصيد جولات. اطلب من المشغّل يضيف واحدة.",
-  "d.private": "جولاتك مش ظاهرة لحد لحد ما تنشر واحدة.",
+  "d.private": "صور المسودة بتفضل على الجهاز ده لحد ما تضغط «انشر». بعد الرفع، أي حد معاه لينك الصورة يقدر يفتحها، حتى لو النشر فشل أو خفيت الجولة.",
   "d.tours": "الجولات",
   "d.no_tours": "مفيش جولات لسه. اضغط جولة جديدة وابني أول واحدة.",
-  "d.rooms_one": "أوضة {n} · {state}",
-  "d.rooms_many": "{n} أوض · {state}",
+  "d.rooms_one": "أوضة واحدة · {state}",
+  "d.rooms_many": "الأوض: {n} · {state}",
   "d.published": "منشورة",
   "d.hidden": "مخفية",
   "d.hide": "اخفي",
@@ -369,17 +369,17 @@
   "a.loading": "بنحمّل…",
   "a.not_allowed": "الشاشة دي للمشغّل بس.",
   "a.unavailable": "مش متاحة على الحساب ده.",
-  "a.summary_one": "شركة واحدة · {tours} · {mb} مخزّن",
-  "a.summary_many": "{n} شركات · {tours} · {mb} مخزّن",
+  "a.summary_one": "شركة واحدة · {tours} · المساحة: ⁦{mb}⁩",
+  "a.summary_many": "الشركات: {n} · {tours} · المساحة: ⁦{mb}⁩",
   "a.joined": "انضمت {date}",
-  "a.tours_btn": "الجولات ({n})",
+  "a.tours_btn": "الجولات: {n}",
   "a.disable": "إيقاف",
   "a.enable": "تشغيل",
-  "a.credit": "+1 رصيد",
+  "a.credit": "ضيف رصيد جولة",
   "a.no_tours": "مفيش جولات.",
-  "a.rooms": "{n} أوض",
-  "a.tours_one": "جولة {n}",
-  "a.tours_many": "{n} جولات",
+  "a.rooms": "الأوض: {n}",
+  "a.tours_one": "جولة واحدة",
+  "a.tours_many": "الجولات: {n}",
   "a.confirm_disable": "توقف {name}؟ جولاتهم هتقف ومش هيقدروا ينشروا.",
   "a.plan_set": "{name} بقت على {plan}",
   "a.status_set": "{name} بقت {status}",
@@ -461,8 +461,8 @@
     "hs.coords_new": "اتحط على {yaw}° حوالين، و{pitch}° فوق. مش مظبوط؟ الغِ واضغط تاني.",
     "pub.ready": "بنجهّز",
     "warn.no_back": "مفيش طريق رجوع من {to} لـ {from} لسه.",
-    "d.unlimited_tours": "جولات غير محدودة", "d.tours_used": "{used} من {max} جولات مستخدمة",
-    "d.unlimited_rooms": "أوض غير محدودة لكل جولة", "d.rooms_per_tour": "{n} أوض لكل جولة",
+    "d.unlimited_tours": "جولات غير محدودة", "d.tours_used": "الجولات المستخدمة: {used} من أصل {max}",
+    "d.unlimited_rooms": "أوض غير محدودة لكل جولة", "d.rooms_per_tour": "الحد لكل جولة: {n} غرفة",
     "d.credits_one": "فاضل رصيد واحد", "d.credits_many": "فاضل {n} رصيد", "d.account_disabled": "الحساب موقوف",
     "d.unlimited": "غير محدود",
     "err.rls": "الجولة دي تابعة لحساب تاني. انشر تاني وهتاخد لينك جديد.",
@@ -584,7 +584,9 @@
     if (s === undefined) { if (missing.indexOf(key) === -1) missing.push(key); s = key; }
     if (vars) {
       s = s.replace(/\{(\w+)\}/g, function (m, name) {
-        return vars[name] === undefined ? m : String(vars[name]);
+        var value = vars[name];
+        if (value === undefined) return m;
+        return lang === 'ar' && typeof value === 'number' ? value.toLocaleString('ar-EG') : String(value);
       });
     }
     return s;
