@@ -27,6 +27,90 @@
   var strip = TS.$('#v-strip');
   var vrBtn = TS.$('#v-vr');
   var vrLabel = TS.$('#v-vr-label');
+  var fineprint = document.querySelector('#v-intro .fineprint');
+  var edgeL = TS.$('#v-edge-l');
+  var edgeR = TS.$('#v-edge-r');
+  var hsEls = [];     // [{el, slug, name}]
+  var edgeTimer = 0;
+  var tmpV = null;
+  var turning = false;
+
+  function V3() {
+    if (!tmpV) tmpV = new THREE.Vector3();
+    return tmpV;
+  }
+
+  /* Billboard for hotspot groups: keeps every ring and label facing the
+     viewer, so a label can never be seen from behind and read backwards. */
+  function registerComponents() {
+    if (AFRAME.components['ts-face-camera']) return;
+    AFRAME.registerComponent('ts-face-camera', {
+      init: function () { this.v = new THREE.Vector3(); },
+      tick: function () {
+        var cam = this.el.sceneEl && this.el.sceneEl.camera;
+        if (!cam) return;
+        this.el.object3D.lookAt(cam.getWorldPosition(this.v));
+      }
+    });
+  }
+
+  /* Point the camera at a doorway that is off screen, so the visitor can see
+     it and tap it. Feeds back on its own screen position, so it does not
+     depend on the sign convention of look-controls. */
+  function turnTo(entry) {
+    var camEl = TS.$('#v-cam');
+    var lc = camEl && camEl.components['look-controls'];
+    if (!lc || turning) return;
+    turning = true;
+    var sign = 1, prev = null, n = 0;
+    function ndc() {
+      var cam = scene.camera;
+      if (!cam || !entry.el.object3D) return null;
+      var v = entry.el.object3D.getWorldPosition(V3()).project(cam);
+      return { x: v.x, z: v.z };
+    }
+    function step() {
+      var p = ndc();
+      if (!p || n > 90) { turning = false; return; }
+      if (p.z < 1 && Math.abs(p.x) < 0.12) { turning = false; return; }
+      var mag = p.z < 1 ? Math.abs(p.x) : 1;
+      if (prev !== null && mag > prev + 0.001) sign = -sign;
+      prev = mag;
+      var dir = p.z < 1 ? (p.x > 0 ? 1 : -1) : (p.x >= 0 ? 1 : -1);
+      lc.yaw += 0.06 * sign * dir;
+      n++;
+      window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+  }
+
+  /* A door that is out of view gets a hint at the screen edge, so a room
+     always shows that there is a way out in both directions. */
+  function updateEdges() {
+    if (!scene.camera || !hsEls.length) { edgeL.hidden = true; edgeR.hidden = true; return; }
+    var cam = scene.camera;
+    var pickL = null, pickR = null;
+    hsEls.forEach(function (h) {
+      if (!h.el.object3D) return;
+      var world = h.el.object3D.getWorldPosition(V3());
+      var p = world.clone().project(cam);
+      var onScreen = p.z < 1 && Math.abs(p.x) < 0.86;
+      if (onScreen) return;
+      var local = cam.worldToLocal(world.clone());
+      var right = local.x > 0;
+      if (right) { if (!pickR || Math.abs(p.x) < Math.abs(pickR.x)) pickR = { h: h, x: p.x }; }
+      else { if (!pickL || Math.abs(p.x) < Math.abs(pickL.x)) pickL = { h: h, x: p.x }; }
+    });
+    setEdge(edgeL, pickL, '\u2039');
+    setEdge(edgeR, pickR, '\u203a');
+  }
+
+  function setEdge(btn, pick, glyph) {
+    if (!pick) { btn.hidden = true; btn.onclick = null; btn.textContent = ''; return; }
+    btn.hidden = false;
+    btn.textContent = glyph === '\u2039' ? glyph + ' ' + pick.h.name : pick.h.name + ' ' + glyph;
+    btn.onclick = function () { turnTo(pick.h); };
+  }
 
   function showLoader(text) {
     if (text) loaderText.textContent = text;
@@ -99,6 +183,7 @@
 
   function buildHotspots(slug) {
     while (layer.firstChild) layer.removeChild(layer.firstChild);
+    hsEls = [];
     var room = ROOMS[slug];
     var list = HOTSPOTS[room.id] || [];
     list.forEach(function (h) {
@@ -108,7 +193,7 @@
       var p = TS.spherical(h.yaw - room.view, h.pitch, 8);
       var el = document.createElement('a-entity');
       el.setAttribute('position', p.x + ' ' + (1.6 + p.y) + ' ' + p.z);
-      el.setAttribute('look-at', '#v-cam');
+      el.setAttribute('ts-face-camera', '');
       el.setAttribute('data-room', targetSlug);
       el.classList.add('hs-entity');
 
@@ -135,20 +220,24 @@
       var sprite = TS.labelSprite(h.label || ROOMS[targetSlug].name);
       var label = document.createElement('a-image');
       label.setAttribute('tex-src', sprite.url);
-      label.setAttribute('position', '0 -0.62 0');
-      label.setAttribute('width', 2.9);
-      label.setAttribute('height', 2.9 * sprite.ratio);
-      label.setAttribute('material', 'transparent: true; alphaTest: 0.02; depthTest: false; shader: flat; color: #ffffff');
+      label.setAttribute('position', '0 -0.95 0');
+      label.setAttribute('width', 2.1);
+      label.setAttribute('height', 2.1 * sprite.ratio);
+      label.setAttribute('material', 'transparent: true; alphaTest: 0.02; depthTest: false; shader: flat; color: #ffffff; side: double');
+      label.setAttribute('class', 'hotspot');
 
       el.appendChild(disc);
       el.appendChild(ring);
       el.appendChild(dot);
       el.appendChild(label);
 
-      el.addEventListener('click', function (evt) {
-        evt.stopPropagation();
+      var open = function (evt) {
+        if (evt) evt.stopPropagation();
         goTo(targetSlug);
-      });
+      };
+      el.addEventListener('click', open);
+      label.addEventListener('click', open);
+      hsEls.push({ el: el, slug: targetSlug, name: ROOMS[targetSlug].name });
       el.addEventListener('mouseenter', function () {
         ring.setAttribute('material', 'color: #ffffff; shader: flat; depthTest: false');
       });
@@ -225,9 +314,13 @@
   /* ------------------------------------------------------------------- VR */
 
   function vrUnavailable(text) {
+    /* No headset: take the VR control and the Quest line off the screen
+       entirely instead of leaving dead chrome in the two best spots. */
+    vrBtn.hidden = true;
     vrBtn.classList.add('off');
     vrBtn.setAttribute('aria-disabled', 'true');
     vrLabel.textContent = text;
+    if (fineprint) fineprint.hidden = true;
   }
 
   function detectVR() {
@@ -238,8 +331,10 @@
     navigator.xr.isSessionSupported('immersive-vr').then(function (ok) {
       vrSupported = !!ok;
       if (ok) {
+        vrBtn.hidden = false;
         vrBtn.classList.remove('off');
         vrLabel.textContent = TS.t('v.enter_vr');
+        if (fineprint) fineprint.hidden = false;
       } else {
         vrUnavailable(TS.t('v.no_headset'));
       }
@@ -315,7 +410,9 @@
       }
 
       return TS.loadAframe().then(function () {
+        registerComponents();
         renderStrip();
+        window.setInterval(updateEdges, 250);
         var startSlug = location.hash.slice(1);
         goTo(ROOMS[startSlug] ? startSlug : ORDER[0], { force: true });
         detectVR();
