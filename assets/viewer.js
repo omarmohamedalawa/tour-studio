@@ -109,7 +109,7 @@
     if (!pick) { btn.hidden = true; btn.onclick = null; btn.textContent = ''; return; }
     btn.hidden = false;
     btn.textContent = glyph === '\u2039' ? glyph + ' ' + pick.h.name : pick.h.name + ' ' + glyph;
-    btn.onclick = function () { turnTo(pick.h); };
+    btn.onclick = function () { goTo(pick.h.slug); };
   }
 
   function showLoader(text) {
