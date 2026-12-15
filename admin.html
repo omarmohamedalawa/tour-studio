@@ -5,35 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Companies — Tour Studio admin</title>
 <meta name="theme-color" content="#0a0a0b" />
-<link rel="stylesheet" href="assets/style.css?v=5" />
+<link rel="stylesheet" href="assets/style.css?v=6" />
 </head>
-<body class="page">
+<body class="page" data-t-doc="doc.admin">
 <header class="bar page-bar">
   <div class="brand">
     <div class="brand-mark">A</div>
     <div class="brand-text">
-      <h1>Companies</h1>
+      <h1 data-t="a.title">Companies</h1>
       <p id="admin-sub">Operator view</p>
     </div>
   </div>
   <div class="bar-actions">
-    <button class="btn ghost sm" id="btn-refresh" type="button">Refresh</button>
-    <button class="btn ghost sm" id="btn-signout" type="button">Sign out</button>
+    <div class="lang-toggle" data-lang-toggle></div>
+    <button class="btn ghost sm" id="btn-refresh" type="button" data-t="c.refresh">Refresh</button>
+    <button class="btn ghost sm" id="btn-signout" type="button" data-t="c.signout">Sign out</button>
   </div>
 </header>
 
 <main class="scroll page-main">
-  <div class="plan-strip" id="admin-strip">Loading…</div>
+  <div class="plan-strip" id="admin-strip" data-t="c.loading">Loading…</div>
   <ul class="admin-list" id="admin-list"></ul>
-  <p class="empty" id="admin-empty" hidden>No companies yet.</p>
-  <p class="hint" id="admin-denied" hidden>This screen is for the platform operator only.</p>
+  <p class="empty" id="admin-empty" hidden data-t="a.no_tours">No tours yet.</p>
+  <p class="hint" id="admin-denied" hidden data-t="a.not_allowed">This screen is for the platform operator only.</p>
 </main>
 <div class="toast" id="dash-toast"></div>
 
 <script src="assets/config.js?v=3"></script>
-<script src="assets/util.js?v=5"></script>
+<script src="assets/util.js?v=7"></script>
+<script src="assets/i18n.js?v=1"></script>
 <script src="assets/auth.js?v=1"></script>
-<script src="assets/store.js?v=6"></script>
-<script src="assets/admin.js?v=1"></script>
+<script src="assets/store.js?v=7"></script>
+<script src="assets/admin.js?v=2"></script>
 </body>
 </html>

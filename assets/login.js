@@ -14,11 +14,9 @@
     mode = m;
     $('#tab-in').classList.toggle('on', m === 'in');
     $('#tab-up').classList.toggle('on', m === 'up');
-    $('#auth-submit').textContent = m === 'in' ? 'Sign in' : 'Create my account';
+    $('#auth-submit').textContent = m === 'in' ? TS.t('l.submit_in') : TS.t('l.submit_up');
     $('#auth-password').setAttribute('autocomplete', m === 'in' ? 'current-password' : 'new-password');
-    $('#auth-note').textContent = m === 'in'
-      ? 'One account per company. Your tours, your logo, your link.'
-      : 'Pick a password of at least 6 characters. You can set your company name and logo next.';
+    $('#auth-note').textContent = m === 'in' ? TS.t('l.note_in') : TS.t('l.note_up');
     $('#auth-error').hidden = true;
   }
 
@@ -35,16 +33,16 @@
     e.preventDefault();
     var email = $('#auth-email').value.trim();
     var password = $('#auth-password').value;
-    if (!email || !password) return error('Email and password are both needed.');
+    if (!email || !password) return error(TS.t('l.err_required'));
     var btn = $('#auth-submit');
     btn.disabled = true;
-    btn.textContent = mode === 'in' ? 'Signing in…' : 'Creating…';
+    btn.textContent = mode === 'in' ? TS.t('l.busy_in') : TS.t('l.busy_up');
     $('#auth-error').hidden = true;
 
     var work = mode === 'in' ? TS.auth.signIn(email, password) : TS.auth.signUp(email, password);
     work.then(function (session) {
       if (!session) {
-        error('Account created. Check your email to confirm it, then sign in.');
+        error(TS.t('l.err_confirm'));
         btn.disabled = false;
         setMode('in');
         return;
@@ -53,8 +51,16 @@
     }).catch(function (err) {
       btn.disabled = false;
       setMode(mode);
-      error(err.message || 'That did not work. Try again.');
+      error(err.message || TS.t('l.err_generic'));
     });
+  });
+
+  TS.i18n.apply();
+  document.title = TS.t('doc.login');
+  document.addEventListener('ts:lang', function () {
+    TS.i18n.apply();
+    document.title = TS.t('doc.login');
+    setMode(mode);
   });
 
   TS.auth.ensure().then(function (s) {

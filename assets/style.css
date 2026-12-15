@@ -400,3 +400,23 @@ body.page { background: #0a0a0b; color: #f4f1ea; min-height: 100vh; }
 .viewer-brand { font-size: 12px; color: #b9b2a6; margin: 2px 0 0; }
 .intro-company { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: #b9b2a6; margin: 0 0 10px; }
 .intro-company img { max-height: 26px; max-width: 120px; object-fit: contain; }
+
+/* ---------------- language toggle + RTL ---------------- */
+.lang-toggle { display: inline-flex; border: 1px solid #2a2a30; border-radius: 999px; overflow: hidden; background: #141416; }
+.lang-btn { border: 0; background: transparent; color: #cfcac0; font: inherit; font-size: 12px; font-weight: 700; padding: 8px 10px; min-width: 34px; min-height: 32px; cursor: pointer; }
+.lang-btn.on { background: #e2c178; color: #16130c; }
+.lang-btn:focus-visible { outline: 2px solid #e2c178; outline-offset: -2px; }
+[dir="rtl"] .arrow { display: inline-block; transform: scaleX(-1); }
+[dir="rtl"] body { font-family: "Noto Kufi Arabic", "Cairo", "Segoe UI", Tahoma, sans-serif; }
+[dir="rtl"] .bar { flex-direction: row-reverse; }
+[dir="rtl"] .brand, [dir="rtl"] .brand-text, [dir="rtl"] .room-meta, [dir="rtl"] .tour-main, [dir="rtl"] .admin-main { text-align: right; }
+[dir="rtl"] .brand-text h1, [dir="rtl"] .brand-text p { text-align: right; }
+[dir="rtl"] .room-card, [dir="rtl"] .tour-row, [dir="rtl"] .admin-row { text-align: right; }
+[dir="rtl"] .row, [dir="rtl"] .bar-actions, [dir="rtl"] .section-head { flex-direction: row-reverse; }
+[dir="rtl"] .row-actions { justify-content: flex-start; }
+[dir="rtl"] .linkbox input, [dir="rtl"] #pub-link, [dir="rtl"] input[type="email"], [dir="rtl"] #co-input-slug { direction: ltr; text-align: left; }
+[dir="rtl"] .steps li, [dir="rtl"] .hint { text-align: right; }
+[dir="rtl"] .room-strip { direction: rtl; }
+[dir="rtl"] .sheet h3, [dir="rtl"] .modal-card h2 { text-align: right; }
+[dir="rtl"] .editor-title { text-align: right; }
+[dir="rtl"] .fineprint, [dir="rtl"] .foot { text-align: center; }

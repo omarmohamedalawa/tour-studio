@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Tour Studio — 360 walkthroughs</title>
 <meta name="theme-color" content="#0a0a0b" />
-<link rel="stylesheet" href="assets/style.css?v=5" />
+<link rel="stylesheet" href="assets/style.css?v=6" />
 </head>
 <body>
 
@@ -16,47 +16,48 @@
     <div class="brand">
       <div class="brand-mark">360</div>
       <div class="brand-text">
-        <h1>Tour Studio</h1>
-        <p>Turn renders into a walkthrough link</p>
+        <h1 data-t="app.name">Tour Studio</h1>
+        <p data-t="app.tagline">Turn renders into a walkthrough link</p>
       </div>
     </div>
     <div class="bar-actions">
-      <a class="btn ghost sm" id="btn-dash" href="dashboard.html">My tours</a>
-      <button id="btn-help" class="btn ghost sm" type="button">Help</button>
+      <div class="lang-toggle" data-lang-toggle></div>
+      <a class="btn ghost sm" id="btn-dash" href="dashboard.html" data-t="c.mytours">My tours</a>
+      <button id="btn-help" class="btn ghost sm" type="button" data-t="c.help">Help</button>
     </div>
   </header>
 
   <main class="scroll" id="studio-main">
 
     <label class="field">
-      <span>Tour name</span>
-      <input id="tour-title" type="text" autocomplete="off" placeholder="e.g. Apartment 4B, New Cairo" />
+      <span data-t="st.tourname">Tour name</span>
+      <input id="tour-title" type="text" autocomplete="off" placeholder="e.g. Apartment 4B, New Cairo" data-t-ph="st.tourname_ph" />
     </label>
 
-    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add 360 photos">
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Add 360 photos" data-t-aria="st.add">
       <input type="file" id="file-input" class="sr-only" accept="image/jpeg,image/png,image/webp" multiple />
       <div class="dz-plus" aria-hidden="true">+</div>
-      <div class="dz-title">Add 360 photos</div>
-      <div class="dz-sub">Tap to pick your renders. One photo per room. Each photo must be twice as wide as tall (2:1).</div>
+      <div class="dz-title" data-t="st.add">Add 360 photos</div>
+      <div class="dz-sub" data-t="st.add_sub">Tap to pick your renders. One photo per room. Each photo must be twice as wide as tall (2:1).</div>
     </div>
 
     <div id="upload-log" class="log" hidden></div>
 
     <div class="section-head" id="rooms-head" hidden>
-      <h2>Rooms <span id="room-count" class="pill">0</span></h2>
-      <button id="btn-add-more" class="btn ghost sm" type="button">Add photos</button>
+      <h2><span data-t="st.rooms">Rooms</span> <span id="room-count" class="pill">0</span></h2>
+      <button id="btn-add-more" class="btn ghost sm" type="button" data-t="st.addmore">Add photos</button>
     </div>
     <ul id="room-list" class="room-list"></ul>
-    <p id="rooms-empty" class="empty">No rooms yet. Add your 360 renders above and each one becomes a room.</p>
+    <p id="rooms-empty" class="empty" data-t="st.empty">No rooms yet. Add your 360 renders above and each one becomes a room.</p>
 
     <div class="actions">
       <button id="btn-link" class="btn gold wide" type="button" hidden>Link the tour</button>
-      <button id="btn-publish" class="btn ghost wide" type="button" disabled>Publish tour</button>
+      <button id="btn-publish" class="btn ghost wide" type="button" disabled data-t="st.publish">Publish tour</button>
       <p class="hint" id="publish-hint">Add at least one room to publish.</p>
     </div>
 
     <footer class="foot">
-      <p>Free hosting, no account for whoever opens the link.</p>
+      <p data-t="st.foot">Free hosting, no account for whoever opens the link.</p>
     </footer>
   </main>
 
@@ -66,15 +67,15 @@
     <div id="editor-markers" class="editor-markers"></div>
 
     <header class="bar editor-bar">
-      <button id="btn-editor-back" class="btn ghost sm" type="button">&larr; Rooms</button>
+      <button id="btn-editor-back" class="btn ghost sm" type="button"><span class="arrow">&larr;</span> <span data-t="c.backrooms">Rooms</span></button>
       <div class="editor-title">
         <span id="editor-room-name">Room</span>
         <span class="editor-sub" id="editor-room-sub"></span>
       </div>
-      <button id="btn-editor-doorways" class="btn ghost sm" type="button">Doorways <span id="doorway-count" class="pill">0</span></button>
+      <button id="btn-editor-doorways" class="btn ghost sm" type="button"><span data-t="ed.doorways">Doorways</span> <span id="doorway-count" class="pill">0</span></button>
     </header>
 
-    <div class="editor-hint" id="editor-hint">Tap a doorway in the photo to link it to another room</div>
+    <div class="editor-hint" id="editor-hint" data-t="ed.hint">Tap a doorway in the photo to link it to another room</div>
 
     <!-- new / edit hotspot -->
     <div class="sheet" id="hs-sheet" hidden>
@@ -82,18 +83,18 @@
       <h3 id="hs-title">Link this doorway</h3>
       <p class="hint" id="hs-coords"></p>
       <label class="field">
-        <span>Goes to</span>
+        <span data-t="hs.goto">Goes to</span>
         <select id="hs-target"></select>
       </label>
       <label class="field">
-        <span>Label on the marker</span>
-        <input id="hs-label" type="text" autocomplete="off" placeholder="Living room" />
+        <span data-t="hs.label">Label on the marker</span>
+        <input id="hs-label" type="text" autocomplete="off" placeholder="Living room" data-t-ph="hs.label_ph" />
       </label>
       <div class="row">
-        <button id="hs-cancel" class="btn ghost" type="button">Cancel</button>
+        <button id="hs-cancel" class="btn ghost" type="button" data-t="c.cancel">Cancel</button>
         <button id="hs-save" class="btn gold" type="button">Add doorway</button>
       </div>
-      <button id="hs-delete" class="btn danger sm wide" type="button" hidden>Delete this doorway</button>
+      <button id="hs-delete" class="btn danger sm wide" type="button" hidden data-t="hs.delete">Delete this doorway</button>
     </div>
 
     <!-- wizard: what next -->
@@ -102,25 +103,25 @@
       <h3 id="hs-next-title">Doorway saved</h3>
       <p class="hint" id="hs-next-text"></p>
       <div class="row">
-        <button id="hs-next-more" class="btn ghost" type="button">Another door here</button>
-        <button id="hs-next-room" class="btn gold" type="button">Next room</button>
+        <button id="hs-next-more" class="btn ghost" type="button" data-t="nx.more">Another door here</button>
+        <button id="hs-next-room" class="btn gold" type="button" data-t="nx.next">Next room</button>
       </div>
       <div class="row">
-        <button id="hs-next-skip" class="btn ghost sm" type="button" hidden>Skip this room</button>
+        <button id="hs-next-skip" class="btn ghost sm" type="button" hidden data-t="nx.skip">Skip this room</button>
       </div>
-      <button id="hs-next-finish" class="btn gold wide" type="button" hidden>Finish and publish</button>
+      <button id="hs-next-finish" class="btn gold wide" type="button" hidden data-t="nx.finish">Finish and publish</button>
     </div>
 
     <!-- doorway list -->
     <div class="sheet" id="hs-list" hidden>
       <div class="sheet-grip"></div>
-      <h3>Doorways in this room</h3>
+      <h3 data-t="ls.title">Doorways in this room</h3>
       <ul id="hs-items" class="hs-items"></ul>
-      <p class="hint" id="hs-none">None yet. Tap a doorway in the photo to add one.</p>
+      <p class="hint" id="hs-none" data-t="ls.none">None yet. Tap a doorway in the photo to add one.</p>
       <div class="row">
-        <button id="hs-setview" class="btn ghost sm" type="button">Start this room facing where I'm looking</button>
+        <button id="hs-setview" class="btn ghost sm" type="button" data-t="ls.setview">Start this room facing where I'm looking</button>
       </div>
-      <button id="hs-list-close" class="btn ghost wide" type="button">Close</button>
+      <button id="hs-list-close" class="btn ghost wide" type="button" data-t="c.close">Close</button>
     </div>
   </section>
 
@@ -133,24 +134,24 @@
         <p class="hint" id="pub-step">Uploading photos</p>
       </div>
       <div id="pub-done" hidden>
-        <h2>Your tour is live</h2>
-        <p class="hint">Send this link to your client. It works in any browser, on a phone or on a Quest.</p>
+        <h2 data-t="pub.live">Your tour is live</h2>
+        <p class="hint" data-t="pub.live_hint">Send this link to your client. It works in any browser, on a phone or on a Quest.</p>
         <div class="linkbox">
           <input id="pub-link" type="text" readonly />
-          <button id="pub-copy" class="btn gold sm" type="button">Copy</button>
+          <button id="pub-copy" class="btn gold sm" type="button" data-t="c.copy">Copy</button>
         </div>
         <div class="row">
-          <a id="pub-open" class="btn ghost" href="#" target="_blank" rel="noopener">Open tour</a>
-          <button id="pub-close" class="btn gold" type="button">Done</button>
+          <a id="pub-open" class="btn ghost" href="#" target="_blank" rel="noopener" data-t="pub.opentour">Open tour</a>
+          <button id="pub-close" class="btn gold" type="button" data-t="c.done">Done</button>
         </div>
         <p class="hint" id="pub-warn" hidden></p>
       </div>
       <div id="pub-error" hidden>
-        <h2>Publishing failed</h2>
+        <h2 data-t="pub.failed">Publishing failed</h2>
         <p class="hint" id="pub-error-text"></p>
         <div class="row">
-          <button id="pub-error-close" class="btn ghost" type="button">Close</button>
-          <button id="pub-retry" class="btn gold" type="button">Try again</button>
+          <button id="pub-error-close" class="btn ghost" type="button" data-t="c.close">Close</button>
+          <button id="pub-retry" class="btn gold" type="button" data-t="c.tryagain">Try again</button>
         </div>
       </div>
     </div>
@@ -161,11 +162,11 @@
   <!-- wizard: starting room -->
   <div class="modal" id="start-modal" hidden>
     <div class="modal-card">
-      <h2>Where does the walk start?</h2>
-      <p class="hint">Usually the entrance. After that I take you door by door through the flat and ask where each one leads.</p>
+      <h2 data-t="start.title">Where does the walk start?</h2>
+      <p class="hint" data-t="start.hint">Usually the entrance. After that I take you door by door through the flat and ask where each one leads.</p>
       <div id="start-rooms" class="start-rooms"></div>
       <div class="row">
-        <button id="start-cancel" class="btn ghost" type="button">Cancel</button>
+        <button id="start-cancel" class="btn ghost" type="button" data-t="c.cancel">Cancel</button>
       </div>
     </div>
   </div>
@@ -173,14 +174,14 @@
   <!-- help -->
   <div class="modal" id="help-modal" hidden>
     <div class="modal-card">
-      <h2>How this works</h2>
+      <h2 data-t="help.title">How this works</h2>
       <ol class="steps">
-        <li><strong>Add your 360 photos.</strong> One photo per room, exported as a 2:1 equirectangular image (jpg or png). The file name becomes the room name.</li>
-        <li><strong>Link the doorways.</strong> Open a room, tap a doorway in the photo, and pick which room it leads to. Repeat for each doorway, both ways round.</li>
-        <li><strong>Publish.</strong> You get one link. Send it to your client: they walk the flat room to room in the browser, or open the same link on a Quest to stand inside it.</li>
+        <li data-t="help.s1">Add your 360 photos. One photo per room, exported as a 2:1 equirectangular image (jpg or png). The file name becomes the room name.</li>
+        <li data-t="help.s2">Link the doorways. Open a room, tap a doorway in the photo, and pick which room it leads to. Repeat for each doorway, both ways round.</li>
+        <li data-t="help.s3">Publish. You get one link. Send it to your client: they walk the flat room to room in the browser, or open the same link on a Quest to stand inside it.</li>
       </ol>
-      <p class="hint">Your work is saved on this device as you go, so you can close the tab and come back before publishing.</p>
-      <button id="help-close" class="btn gold wide" type="button">Got it</button>
+      <p class="hint" data-t="help.hint">Your work is saved on this device as you go, so you can close the tab and come back before publishing.</p>
+      <button id="help-close" class="btn gold wide" type="button" data-t="help.close">Got it</button>
     </div>
   </div>
 </div>
@@ -233,27 +234,28 @@
       <p id="v-intro-company" class="intro-company" hidden></p>
       <h2 id="v-intro-title">Walkthrough</h2>
       <p id="v-intro-sub">Drag to look around. Tap a doorway to move to the next room.</p>
-      <button id="v-start" class="btn gold wide" type="button">Start walkthrough</button>
-      <p class="fineprint">On a Meta Quest, open this same link and tap Enter VR.</p>
+      <button id="v-start" class="btn gold wide" type="button" data-t="v.start">Start walkthrough</button>
+      <p class="fineprint" data-t="v.fineprint">On a Meta Quest, open this same link and tap Enter VR.</p>
     </div>
   </div>
 
   <div id="v-error" class="intro" hidden>
     <div class="intro-card">
-      <h2>This tour link is not available</h2>
-      <p class="hint" id="v-error-text">The tour may have been removed, or the link is incomplete.</p>
-      <button id="v-retry" class="btn ghost wide" type="button">Try again</button>
+      <h2 data-t="v.unavailable">This tour link is not available</h2>
+      <p class="hint" id="v-error-text" data-t="v.unavailable_text">The tour may have been removed, or the link is incomplete.</p>
+      <button id="v-retry" class="btn ghost wide" type="button" data-t="c.tryagain">Try again</button>
     </div>
   </div>
 </div>
 
 <script src="assets/config.js?v=3"></script>
-<script src="assets/util.js?v=5"></script>
+<script src="assets/util.js?v=7"></script>
+<script src="assets/i18n.js?v=1"></script>
 <script src="assets/labels.js?v=3"></script>
 <script src="assets/auth.js?v=1"></script>
-<script src="assets/store.js?v=6"></script>
+<script src="assets/store.js?v=7"></script>
 <script src="assets/draft.js?v=3"></script>
-<script src="assets/studio.js?v=7"></script>
-<script src="assets/viewer.js?v=6"></script>
+<script src="assets/studio.js?v=8"></script>
+<script src="assets/viewer.js?v=7"></script>
 </body>
 </html>

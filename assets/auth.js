@@ -17,7 +17,7 @@
         var data = null;
         try { data = t ? JSON.parse(t) : null; } catch (e) {}
         if (!res.ok) {
-          var msg = (data && (data.msg || data.error_description || data.message || data.error)) || ('Request failed (' + res.status + ')');
+          var msg = (data && (data.msg || data.error_description || data.message || data.error)) || TS.t('auth.failed', { status: res.status });
           var err = new Error(msg); err.status = res.status; throw err;
         }
         return data;
@@ -39,13 +39,13 @@
 
   function friendly(err) {
     var m = String((err && err.message) || '');
-    if (/Invalid login credentials/i.test(m)) return new Error('That email and password do not match an account.');
-    if (/already registered|already been registered|User already/i.test(m)) return new Error('That email already has an account. Sign in instead.');
-    if (/Email not confirmed/i.test(m)) return new Error('Check your inbox and confirm the email, then sign in.');
-    if (/at least 6 characters|Password should be/i.test(m)) return new Error('Use a password of at least 6 characters.');
-    if (/Unable to validate email|invalid format/i.test(m)) return new Error('That email address does not look valid.');
-    if (/rate limit|too many/i.test(m)) return new Error('Too many tries. Wait a minute and try again.');
-    if (/signups not allowed/i.test(m)) return new Error('New accounts are switched off right now.');
+    if (/Invalid login credentials/i.test(m)) return new Error(TS.t('auth.invalid'));
+    if (/already registered|already been registered|User already/i.test(m)) return new Error(TS.t('auth.exists'));
+    if (/Email not confirmed/i.test(m)) return new Error(TS.t('auth.unconfirmed'));
+    if (/at least 6 characters|Password should be/i.test(m)) return new Error(TS.t('auth.short'));
+    if (/Unable to validate email|invalid format/i.test(m)) return new Error(TS.t('auth.bademail'));
+    if (/rate limit|too many/i.test(m)) return new Error(TS.t('auth.rate'));
+    if (/signups not allowed/i.test(m)) return new Error(TS.t('auth.off'));
     return err;
   }
 

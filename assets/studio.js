@@ -53,15 +53,15 @@
 
   function prepareImage(file) {
     if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp)$/i.test(file.name || '')) {
-      return Promise.reject(new Error('That is not an image file. Use a jpg or png.'));
+      return Promise.reject(new Error(TS.t('e.not_image')));
     }
     return loadBitmap(file).then(function (bmp) {
       var ratio = bmp.width / bmp.height;
       if (Math.abs(ratio - 2) > 0.1) {
-        throw new Error('It is ' + bmp.width + '×' + bmp.height + ' (' + ratio.toFixed(2) + ':1). A 360 photo has to be 2:1, exactly twice as wide as tall.');
+        throw new Error(TS.t('e.ratio', { w: bmp.width, h: bmp.height, r: ratio.toFixed(2) }));
       }
       if (bmp.width < 1000) {
-        throw new Error('It is only ' + bmp.width + 'px wide. Export the panorama at 2048px or wider so it looks sharp.');
+        throw new Error(TS.t('e.small', { w: bmp.width }));
       }
       var w = Math.min(bmp.width, 4096);
       var h = Math.round(w / 2);
@@ -72,7 +72,7 @@
       if (bmp.close) bmp.close();
       return new Promise(function (resolve, reject) {
         canvas.toBlob(function (blob) {
-          if (!blob) return reject(new Error('Could not process that image.'));
+          if (!blob) return reject(new Error(TS.t('e.process')));
           resolve({ blob: blob, w: w, h: h });
         }, 'image/jpeg', 0.86);
       });
@@ -82,7 +82,7 @@
   function roomNameFromFile(filename) {
     var base = String(filename || '').replace(/\.[^.]+$/, '');
     base = base.replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
-    base = TS.titleCase(base) || 'Room';
+    base = TS.titleCase(base) || TS.t('st.room_word');
     var name = base, n = 2;
     while (state.rooms.some(function (r) { return r.name.toLowerCase() === name.toLowerCase(); })) {
       name = base + ' ' + n;
@@ -168,7 +168,7 @@
       nameInput.addEventListener('click', function (e) { e.stopPropagation(); });
       nameInput.addEventListener('change', function () {
         var prev = room.name;
-        var next = nameInput.value.trim() || 'Room';
+        var next = nameInput.value.trim() || TS.t('st.room_word');
         room.name = next;
         room.slug = uniqueSlug(next, room);
         // doorway labels that simply mirrored this room's name follow the rename
@@ -187,7 +187,7 @@
       var count = room.hotspots.length;
       var sub = TS.el('div', {
         class: 'room-sub',
-        text: count ? count + ' doorway' + (count === 1 ? '' : 's') : 'No doorways yet'
+        text: count ? (count === 1 ? TS.t('st.doorways_one', { n: count }) : TS.t('st.doorways_many', { n: count })) : TS.t('st.no_doorways')
       });
 
       var meta = TS.el('div', { class: 'room-meta' }, [nameInput, sub]);
@@ -198,7 +198,7 @@
       var delBtn = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': 'Delete ' + room.name });
       delBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        if (!window.confirm('Delete ' + room.name + '?')) return;
+        if (!window.confirm(TS.t('t.confirm_room', { room: room.name }))) return;
         removeRoom(room);
       });
 
@@ -232,20 +232,20 @@
     var needsLinking = n >= 2 && linked < n;
 
     linkBtn.hidden = n < 2;
-    linkBtn.textContent = linked ? 'Keep linking doorways' : 'Link the tour';
+    linkBtn.textContent = linked ? TS.t('st.keep_linking') : TS.t('st.link');
     linkBtn.className = 'btn wide ' + (needsLinking ? 'gold' : 'ghost');
 
     btn.disabled = n === 0;
     btn.className = 'btn wide ' + (n && !needsLinking ? 'gold' : 'ghost');
 
     if (!n) {
-      hint.textContent = 'Add at least one room to publish.';
+      hint.textContent = TS.t('st.hint_noroom');
     } else if (state.publishedUrl) {
-      hint.textContent = 'Published. Publish again to update the same link.';
+      hint.textContent = TS.t('st.hint_published');
     } else if (needsLinking) {
-      hint.textContent = linked + ' of ' + n + ' rooms linked. Link the doorways first, then publish.';
+      hint.textContent = TS.t('st.hint_linked', { linked: linked, n: n });
     } else {
-      hint.textContent = n + ' room' + (n === 1 ? '' : 's') + ' ready. Publishing uploads the photos and gives you a link.';
+      hint.textContent = TS.t('st.hint_ready', { n: n });
     }
   }
 
@@ -255,7 +255,7 @@
 
   function openStartPicker() {
     if (state.rooms.length < 2) {
-      TS.toast('Add at least two rooms first: a doorway has to lead somewhere.');
+      TS.toast(TS.t('t.add_two'));
       return;
     }
     var list = TS.$('#start-rooms');
@@ -308,13 +308,13 @@
     var room = ed.room;
     TS.$('#hs-sheet').hidden = true;
     TS.$('#hs-list').hidden = true;
-    TS.$('#hs-next-title').textContent = 'Doorway to ' + (target ? target.name : 'that room') + ' saved';
+    TS.$('#hs-next-title').textContent = TS.t('nx.saved_to', { room: target ? target.name : TS.t('nx.that_room') });
 
     var nextId = nextRoomId();
     var next = nextId ? roomById(nextId) : null;
     TS.$('#hs-next-text').textContent = next
-      ? 'Any more doorways out of ' + (room ? room.name : 'this room') + '? If not, next is ' + next.name + '.'
-      : 'That is every room linked.';
+      ? TS.t('nx.ask', { room: room ? room.name : TS.t('nx.that_room'), next: next.name })
+      : TS.t('nx.done');
     TS.$('#hs-next-room').hidden = !next;
     TS.$('#hs-next-skip').hidden = !next;
     TS.$('#hs-next-finish').hidden = !!next;
@@ -351,8 +351,8 @@
     refreshEditorHeader();
     closeSheets();
     TS.$('#editor-hint').textContent = wiz.active
-      ? 'Tap the doorway in this photo that leads to another room'
-      : (room.hotspots.length ? 'Tap another doorway to link it' : 'Tap a doorway in the photo to link it to another room');
+      ? TS.t('ed.hint_wizard')
+      : (room.hotspots.length ? TS.t('ed.hint_more') : TS.t('ed.hint'));
     ensureEditorScene().then(function () {
       var cam = TS.$('#ed-cam');
       if (cam) cam.setAttribute('rotation', '0 0 0');
@@ -361,7 +361,7 @@
       sky.setAttribute('tex-src', room.url);
       renderMarkers();
     }).catch(function (err) {
-      TS.toast(err.message || 'The 360 viewer could not start.');
+      TS.toast(err.message || TS.t('t.viewer_failed'));
       TS.$('#editor').hidden = true;
     });
   }
@@ -373,7 +373,7 @@
     var sub = n + ' doorway' + (n === 1 ? '' : 's');
     if (wiz.active) {
       var seen = Object.keys(wiz.visited).length;
-      sub = 'Room ' + seen + ' of ' + state.rooms.length + ' · ' + sub;
+      sub = TS.t('ed.room_of', { i: seen, n: state.rooms.length }) + ' · ' + sub;
     }
     TS.$('#editor-room-sub').textContent = sub;
     TS.$('#doorway-count').textContent = String(n);
@@ -465,7 +465,7 @@
     var room = ed.room;
     if (!room) return;
     if (!existing && state.rooms.length < 2) {
-      TS.toast('Add another room first: a doorway has to lead somewhere.');
+      TS.toast(TS.t('t.add_another'));
       return;
     }
     ed.editing = existing || null;
@@ -492,12 +492,12 @@
     sel.value = targetId;
     var targetRoom = roomById(targetId);
     TS.$('#hs-label').value = existing ? existing.label : (targetRoom ? targetRoom.name : '');
-    TS.$('#hs-title').textContent = existing ? 'Edit this doorway' : 'Link this doorway';
-    TS.$('#hs-save').textContent = existing ? 'Save doorway' : 'Add doorway';
+    TS.$('#hs-title').textContent = existing ? TS.t('hs.edit') : TS.t('hs.link');
+    TS.$('#hs-save').textContent = existing ? TS.t('hs.save') : TS.t('hs.add');
     TS.$('#hs-delete').hidden = !existing;
     TS.$('#hs-coords').textContent = existing
-      ? 'Pointing at ' + Math.round(existing.yaw) + '° around, ' + Math.round(existing.pitch) + '° up.'
-      : 'Placed at ' + Math.round(hit.yaw) + '° around, ' + Math.round(hit.pitch) + '° up. Not right? Cancel and tap again.';
+      ? TS.t('hs.coords_edit', { yaw: Math.round(existing.yaw), pitch: Math.round(existing.pitch) })
+      : TS.t('hs.coords_new', { yaw: Math.round(hit.yaw), pitch: Math.round(hit.pitch) });
 
     TS.$('#hs-list').hidden = true;
     TS.$('#hs-sheet').hidden = false;
@@ -538,7 +538,7 @@
       showNextSheet(to);
     } else {
       closeSheets();
-      TS.toast('Doorway saved');
+      TS.toast(TS.t('t.doorway_saved'));
     }
   }
 
@@ -551,7 +551,7 @@
     renderRooms();
     persist();
     updatePublishState();
-    TS.toast('Doorway deleted');
+    TS.toast(TS.t('t.doorway_deleted'));
   }
 
   function setEntryView() {
@@ -566,7 +566,7 @@
     TS.$('#ed-sky').setAttribute('rotation', '0 ' + room.view + ' 0');
     persist();
     renderMarkers();
-    TS.toast('This room will open facing here');
+    TS.toast(TS.t('t.room_facing'));
   }
 
   /* doorway markers, projected from 3D to screen */
@@ -647,8 +647,8 @@
     TS.$('#pub-progress').hidden = false;
     TS.$('#pub-done').hidden = true;
     TS.$('#pub-error').hidden = true;
-    TS.$('#pub-status').textContent = 'Publishing…';
-    setProgress(0.05, 'Getting ready');
+    TS.$('#pub-status').textContent = TS.t('pub.publishing');
+    setProgress(0.05, TS.t('pub.ready'));
   }
 
   function showPublishError(message) {
@@ -672,7 +672,7 @@
         var t = byId[h.to];
         if (!t) return;
         var back = t.hotspots.some(function (b) { return b.to === r.id; });
-        if (!back) out.push('No way back from ' + t.name + ' to ' + r.name + ' yet.');
+        if (!back) out.push(TS.t('warn.no_back', { to: t.name, from: r.name }));
       });
     });
     return out.filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 4);
@@ -681,7 +681,7 @@
   function publish() {
     if (!state.rooms.length) return;
     if (!TS.store.configured()) {
-      showPublishError('Storage is not set up in this build, so publishing cannot work yet.');
+      showPublishError(TS.t('e.no_storage'));
       return;
     }
     if (!TS.auth.signedIn()) {
@@ -694,13 +694,13 @@
       return TS.store.myCompany(s.user.id).then(function (c) {
         if (!c) { location.href = 'dashboard.html'; return; }
         if (c.status !== 'active') {
-          showPublishError('This company account is disabled, so publishing is switched off.');
+          showPublishError(TS.t('e.disabled'));
           return;
         }
         state.company = c;
         runPublish(c);
       });
-    }).catch(function (e) { showPublishError(e.message || 'Could not start publishing.'); });
+    }).catch(function (e) { showPublishError(e.message || TS.t('e.start_failed')); });
   }
 
   function runPublish(company) {
@@ -718,14 +718,14 @@
   function runPublishNow(company, id) {
     showPublishModal();
 
-    var title = (TS.$('#tour-title').value || '').trim() || '360 walkthrough';
+    var title = (TS.$('#tour-title').value || '').trim() || TS.t('pub.default_title');
     var data = { title: title, rooms: [], hotspots: {} };
     var total = state.rooms.length;
 
     var chain = Promise.resolve();
     state.rooms.forEach(function (room, i) {
       chain = chain.then(function () {
-        setProgress(0.05 + (i / total) * 0.85, 'Uploading ' + room.name + ' (' + (i + 1) + ' of ' + total + ')');
+        setProgress(0.05 + (i / total) * 0.85, TS.t('pub.uploading_one', { room: room.name, i: i + 1, n: total }));
         var path = id + '/' + room.slug + '.jpg';
         var stored = room.blob ? TS.store.uploadImage(path, room.blob) : Promise.resolve(room.img);
         return stored.then(function (url) {
@@ -746,7 +746,7 @@
     });
 
     chain.then(function () {
-      setProgress(0.94, 'Saving the tour');
+      setProgress(0.94, TS.t('pub.saving'));
       var me = TS.auth.user() || {};
       return TS.store.saveTour({
         id: id, title: title, data: data,
@@ -759,7 +759,7 @@
       var link = location.origin + location.pathname + '?c=' + encodeURIComponent(company.slug) + '&t=' + id + (storeParam ? '&store=' + encodeURIComponent(storeParam) : '');
       state.publishedUrl = link;
       persistNow();
-      setProgress(1, 'Done');
+      setProgress(1, TS.t('c.done'));
 
       TS.$('#pub-progress').hidden = true;
       TS.$('#pub-done').hidden = false;
@@ -769,13 +769,13 @@
       var warnEl = TS.$('#pub-warn');
       if (warn.length) {
         warnEl.hidden = false;
-        warnEl.textContent = 'Check before sending: ' + warn.join(' ');
+        warnEl.textContent = TS.t('pub.check') + ' ' + warn.join(' ');
       } else {
         warnEl.hidden = true;
       }
       updatePublishState();
     }).catch(function (err) {
-      showPublishError(err.message || 'Something went wrong while publishing.');
+      showPublishError(err.message || TS.t('e.publish_failed'));
     });
   }
 
@@ -785,10 +785,10 @@
     function fallback() {
       input.select();
       input.setSelectionRange(0, text.length);
-      try { document.execCommand('copy'); TS.toast('Link copied'); } catch (e) { TS.toast('Long-press the link to copy it'); }
+      try { document.execCommand('copy'); TS.toast(TS.t('t.link_copied')); } catch (e) { TS.toast(TS.t('t.copy_manual')); }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { TS.toast('Link copied'); }, fallback);
+      navigator.clipboard.writeText(text).then(function () { TS.toast(TS.t('t.link_copied')); }, fallback);
     } else {
       fallback();
     }
@@ -800,7 +800,7 @@
     TS.auth.ensure().then(function (s) {
       if (!s) { location.href = 'login.html?next=' + encodeURIComponent('index.html?edit=' + id); return; }
       return TS.store.getTour(id).then(function (tour) {
-        if (!tour) { TS.toast('That tour could not be found'); return; }
+        if (!tour) { TS.toast(TS.t('t.not_found')); return; }
         var d = tour.data || {};
         state.id = tour.id;
         state.title = tour.title || '';
@@ -814,7 +814,7 @@
         });
         renderRooms();
         updatePublishState();
-        TS.toast('Editing this tour. Publish again to update the same link.');
+        TS.toast(TS.t('t.editing'));
       });
     }).catch(function (e) { TS.toast(e.message); });
   }
@@ -839,6 +839,19 @@
   }
 
   function boot() {
+    TS.i18n.apply();
+    document.title = TS.t('doc.studio');
+    document.addEventListener('ts:lang', function () {
+      TS.i18n.apply();
+      document.title = TS.t('doc.studio');
+      renderRooms();
+      updatePublishState();
+      if (ed.room && !TS.$('#editor').hidden) refreshEditorHeader();
+      if (!TS.$('#editor').hidden) {
+        TS.$('#editor-hint').textContent = wiz.active ? TS.t('ed.hint_wizard')
+          : (ed.room.hotspots.length ? TS.t('ed.hint_more') : TS.t('ed.hint'));
+      }
+    });
     var editId = new URLSearchParams(location.search).get('edit');
     if (editId) loadForEdit(editId);
     paintCompany();
@@ -871,7 +884,7 @@
       chain.then(function () {
         renderRooms();
         updatePublishState();
-        if (state.rooms.length) TS.toast('Picked up where you left off');
+        TS.toast(TS.t('t.resumed'));
       });
     } else {
       renderRooms();
@@ -945,7 +958,7 @@
       TS.$('#hs-next').hidden = true;
       ed.pending = null;
       renderMarkers();
-      TS.$('#editor-hint').textContent = 'Tap the next doorway in this photo';
+      TS.$('#editor-hint').textContent = TS.t('ed.hint_next');
     });
     TS.$('#hs-next-room').addEventListener('click', function () { wizardGoToRoom(nextRoomId()); });
     TS.$('#hs-next-skip').addEventListener('click', function () { wizardGoToRoom(firstUnvisitedId()); });

@@ -35,14 +35,14 @@
   }
 
   var MESSAGES = [
-    [/PLAN_LIMIT_TOURS:(\d+)/, function (m) { return 'Your plan allows ' + m[1] + ' tour' + (m[1] === '1' ? '' : 's') + '. Delete one, or raise the plan.'; }],
-    [/PLAN_LIMIT_ROOMS:(\d+)/, function (m) { return 'Your plan allows ' + m[1] + ' rooms in one tour.'; }],
-    [/PLAN_NO_CREDITS/, function () { return 'No tour credits left on this account.'; }],
-    [/COMPANY_DISABLED/, function () { return 'This company account is disabled. Contact the operator.'; }],
-    [/NO_COMPANY/, function () { return 'Set up your company before publishing.'; }],
-    [/duplicate key|already exists/i, function () { return 'That link name is already taken. Pick another one.'; }],
-    [/row-level security/i, function () { return 'That tour link belongs to another account. Publish again and you get a fresh one.'; }],
-    [/permission denied|JWT|not authenticated/i, function () { return 'You are signed out, or the session expired. Sign in again.'; }]
+    [/PLAN_LIMIT_TOURS:(\d+)/, function (m) { return TS.t(m[1] === '1' ? 'err.plan_tours' : 'err.plan_tours_pl', { n: m[1] }); }],
+    [/PLAN_LIMIT_ROOMS:(\d+)/, function (m) { return TS.t('err.plan_rooms', { n: m[1] }); }],
+    [/PLAN_NO_CREDITS/, function () { return TS.t('err.credits'); }],
+    [/COMPANY_DISABLED/, function () { return TS.t('err.company_off'); }],
+    [/NO_COMPANY/, function () { return TS.t('err.nocompany'); }],
+    [/duplicate key|already exists/i, function () { return TS.t('err.dup'); }],
+    [/row-level security/i, function () { return TS.t('err.rls'); }],
+    [/permission denied|JWT|not authenticated/i, function () { return TS.t('err.session'); }]
   ];
 
   function fail(what, res, body) {
@@ -92,7 +92,7 @@
         }),
         body: blob
       }).then(function (res) {
-        if (!res.ok) return res.text().then(function (t) { throw fail('Could not upload the photo', res, t); });
+        if (!res.ok) return res.text().then(function (t) { throw fail(TS.t('err.upload'), res, t); });
         return TS.store.publicUrl(path);
       });
     },
@@ -112,18 +112,18 @@
         method: 'POST',
         headers: { 'content-type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: [row]
-      }).then(function (res) { return json(res, 'Could not save the tour').then(function () { return true; }); });
+      }).then(function (res) { return json(res, TS.t('err.save')).then(function () { return true; }); });
     },
 
     getTour: function (id) {
       return rest(table() + '?id=eq.' + encodeURIComponent(id) + '&select=id,title,data,company_slug,published,owner_id&limit=1')
-        .then(function (res) { return json(res, 'Could not load the tour'); })
+        .then(function (res) { return json(res, TS.t('err.load')); })
         .then(function (rows) { return (rows && rows[0]) || null; });
     },
 
     listMine: function (ownerId) {
       return rest(table() + '?owner_id=eq.' + encodeURIComponent(ownerId) + '&select=id,title,data,company_slug,published,updated_at&order=updated_at.desc')
-        .then(function (res) { return json(res, 'Could not load your tours'); });
+        .then(function (res) { return json(res, TS.t('err.tours')); });
     },
 
     setPublished: function (id, on) {
@@ -131,12 +131,12 @@
         method: 'PATCH',
         headers: { 'content-type': 'application/json', Prefer: 'return=minimal' },
         body: { published: !!on, updated_at: new Date().toISOString() }
-      }).then(function (res) { return json(res, 'Could not update the tour'); });
+      }).then(function (res) { return json(res, TS.t('err.update')); });
     },
 
     deleteTour: function (id) {
       return rest(table() + '?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } })
-        .then(function (res) { return json(res, 'Could not delete the tour'); });
+        .then(function (res) { return json(res, TS.t('err.delete')); });
     },
 
     duplicateTour: function (tour, companySlug) {
@@ -154,14 +154,14 @@
         method: 'POST',
         headers: { 'content-type': 'application/json', Prefer: 'return=representation' },
         body: [copy]
-      }).then(function (res) { return json(res, 'Could not duplicate the tour'); }).then(function (rows) { return rows && rows[0]; });
+      }).then(function (res) { return json(res, TS.t('err.duplicate')); }).then(function (rows) { return rows && rows[0]; });
     },
 
     /* ------------------------------------------------------------- company */
 
     myCompany: function (uid) {
       return rest('companies?id=eq.' + encodeURIComponent(uid) + '&select=id,name,slug,logo_url,plan,tour_credits,status&limit=1')
-        .then(function (res) { return json(res, 'Could not load your company'); })
+        .then(function (res) { return json(res, TS.t('err.company_load')); })
         .then(function (rows) { return (rows && rows[0]) || null; });
     },
 
@@ -170,7 +170,7 @@
         method: 'POST',
         headers: { 'content-type': 'application/json', Prefer: 'resolution=merge-duplicates,return=representation' },
         body: [row]
-      }).then(function (res) { return json(res, 'Could not save your company'); }).then(function (rows) { return rows && rows[0]; });
+      }).then(function (res) { return json(res, TS.t('err.company_save')); }).then(function (rows) { return rows && rows[0]; });
     },
 
     updateCompany: function (id, patch) {
@@ -178,12 +178,12 @@
         method: 'PATCH',
         headers: { 'content-type': 'application/json', Prefer: 'return=representation' },
         body: patch
-      }).then(function (res) { return json(res, 'Could not save your company'); }).then(function (rows) { return rows && rows[0]; });
+      }).then(function (res) { return json(res, TS.t('err.company_save')); }).then(function (rows) { return rows && rows[0]; });
     },
 
     getBrand: function (slug) {
       return rest('company_brand?slug=eq.' + encodeURIComponent(slug) + '&select=slug,name,logo_url&limit=1')
-        .then(function (res) { return json(res, 'Could not load the company'); })
+        .then(function (res) { return json(res, TS.t('err.brand')); })
         .then(function (rows) { return (rows && rows[0]) || null; });
     },
 
@@ -198,7 +198,7 @@
         headers: headers({ 'content-type': blob.type || 'image/png', 'cache-control': 'public, max-age=31536000', 'x-upsert': 'true' }),
         body: blob
       }).then(function (res) {
-        if (!res.ok) return res.text().then(function (t) { throw fail('Could not upload the logo', res, t); });
+        if (!res.ok) return res.text().then(function (t) { throw fail(TS.t('err.logo'), res, t); });
         return TS.store.publicUrl(path);
       });
     },
@@ -210,7 +210,7 @@
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: args || {}
-      }).then(function (res) { return json(res, 'Admin request failed'); });
+      }).then(function (res) { return json(res, TS.t('err.admin')); });
     }
   };
 })();

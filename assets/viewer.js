@@ -43,6 +43,15 @@
 
   function applyBrand(tour, brand) {
     if (!brand || !brand.name) return;
+    if (brand.lang === 'ar' || brand.lang === 'en') {
+      TS.i18n.adopt(brand.lang);
+      TS.i18n.apply();
+      var n = ((tour.data || {}).rooms || []).length;
+      var subEl = TS.$('#v-intro-sub');
+      if (subEl) subEl.textContent = n === 1 ? TS.t('v.sub1') : TS.t('v.sub', { n: n });
+      TS.$('#v-title').textContent = tour.title || TS.t('v.title');
+      TS.$('#v-intro-title').textContent = tour.title || TS.t('v.title');
+    }
     var mark = document.querySelector('#viewer .brand-mark');
     if (mark && brand.logo_url) {
       mark.innerHTML = '';
@@ -173,7 +182,7 @@
     var my = ++token;
 
     fade.classList.add('on');
-    if (!firstLoad) showLoader('Loading ' + ROOMS[slug].name.toLowerCase());
+    if (!firstLoad) showLoader(TS.t('v.loading_room', { room: ROOMS[slug].name }));
 
     window.setTimeout(function () {
       current = slug;
@@ -204,7 +213,7 @@
       var probe = new Image();
       probe.crossOrigin = 'anonymous';
       probe.onerror = function () {
-        showError('That room photo could not be loaded.');
+        showError(TS.t('v.failed'));
         switching = false;
       };
       probe.src = img;
@@ -232,43 +241,43 @@
 
   function detectVR() {
     if (!navigator.xr || !navigator.xr.isSessionSupported) {
-      vrUnavailable('No headset');
+      vrUnavailable(TS.t('v.no_headset'));
       return;
     }
     navigator.xr.isSessionSupported('immersive-vr').then(function (ok) {
       vrSupported = !!ok;
       if (ok) {
         vrBtn.classList.remove('off');
-        vrLabel.textContent = 'Enter VR';
+        vrLabel.textContent = TS.t('v.enter_vr');
       } else {
-        vrUnavailable('No headset');
+        vrUnavailable(TS.t('v.no_headset'));
       }
-    }).catch(function () { vrUnavailable('No headset'); });
+    }).catch(function () { vrUnavailable(TS.t('v.no_headset')); });
   }
 
   vrBtn.addEventListener('click', function () {
     if (!vrSupported) {
-      TS.toast('This device has no headset connected, so it stays a 360 walkthrough. On a Meta Quest, open this same link and tap Enter VR.');
+      TS.toast(TS.t('v.no_vr_toast'));
       return;
     }
     if (scene.is('vr-mode')) {
       scene.exitVR();
       return;
     }
-    showLoader('Entering VR');
+    showLoader(TS.t('v.entering'));
     scene.enterVR().then(hideLoader).catch(function () {
       hideLoader();
-      TS.toast('Could not start VR on this device.');
+      TS.toast(TS.t('v.vr_failed'));
     });
   });
 
   scene.addEventListener('enter-vr', function () {
     TS.$('#v-intro').hidden = true;
     strip.hidden = true;
-    vrLabel.textContent = 'Exit VR';
+    vrLabel.textContent = TS.t('v.exit_vr');
   });
   scene.addEventListener('exit-vr', function () {
-    vrLabel.textContent = 'Enter VR';
+    vrLabel.textContent = TS.t('v.enter_vr');
     renderStrip();
   });
 
@@ -276,7 +285,7 @@
 
   TS.$('#v-start').addEventListener('click', function () {
     TS.$('#v-intro').hidden = true;
-    TS.toast('Drag to look around. Tap a doorway to move on.');
+    TS.toast(TS.t('v.start_toast'));
   });
 
   TS.$('#v-retry').addEventListener('click', function () {
@@ -289,26 +298,26 @@
   });
 
   function boot() {
-    showLoader('Loading tour');
+    TS.i18n.apply();
+    showLoader(TS.t('v.loading_tour'));
     if (!TS.store.configured()) {
-      showError('This build of the tour app has no storage configured.');
+      showError(TS.t('v.no_storage'));
       return;
     }
     TS.store.getTour(tourId).then(function (tour) {
       if (!tour) {
-        showError('The tour may have been removed, or the link is incomplete.');
+        showError(TS.t('v.unavailable_text'));
         return;
       }
       buildModel(tour);
       if (!ORDER.length) {
-        showError('This tour has no rooms yet.');
+        showError(TS.t('v.no_rooms'));
         return;
       }
       var title = tour.title || 'Walkthrough';
       TS.$('#v-title').textContent = title;
       TS.$('#v-intro-title').textContent = title;
-      TS.$('#v-intro-sub').textContent = ORDER.length + ' room' + (ORDER.length === 1 ? '' : 's') +
-        '. Drag to look around, tap a doorway to move to the next room.';
+      TS.$('#v-intro-sub').textContent = ORDER.length === 1 ? TS.t('v.sub1') : TS.t('v.sub', { n: ORDER.length });
       document.title = title + ' — 360 walkthrough';
       if (tour.company_slug) {
         TS.store.getBrand(tour.company_slug).then(function (b) { applyBrand(tour, b); }).catch(function () {});
@@ -321,7 +330,7 @@
         detectVR();
       });
     }).catch(function (err) {
-      showError(err.message || 'The tour could not be loaded.');
+      showError(err.message || TS.t('v.failed'));
     });
   }
 
