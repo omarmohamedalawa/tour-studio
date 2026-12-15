@@ -123,7 +123,7 @@
     $('#admin-empty').hidden = state.rows.length > 0;
     var tours = 0, bytes = 0;
     state.rows.forEach(function (r) { tours += Number(r.tours || 0); bytes += Number(r.bytes || 0); });
-    $('#admin-strip').textContent = TS.t(state.rows.length === 1 ? 'a.summary_one' : 'a.summary_many', { n: state.rows.length, tours: tours, mb: mb(bytes) });
+    $('#admin-strip').textContent = TS.t(state.rows.length === 1 ? 'a.summary_one' : 'a.summary_many', { n: state.rows.length, tours: TS.t(tours === 1 ? 'a.tours_one' : 'a.tours_many', { n: tours }), mb: mb(bytes) });
     $('#admin-sub').textContent = (TS.auth.user() || {}).email || TS.t('a.operator');
   }
 
