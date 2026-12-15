@@ -1,0 +1,162 @@
+/* The account screen sits inside the OWS Tour site: it loads the site's own
+   stylesheet and only lays the form out here. Every colour, font and surface
+   below comes from the site tokens (--bg, --panel-solid, --line, --gold,
+   --text, --muted, --dim, --lat, --ar, --d2, --ease-out), so the screen follows
+   the site in both themes instead of carrying a palette of its own. */
+
+/* The site's own ground rule carries !important, so the page states its ground
+   with the same weight and takes it from the theme token: --bg is the one token
+   the site defines per theme, so this screen is correct in dark and light now
+   and stays correct when the site's light work lands. */
+body.acctpage {
+  background: var(--bg) !important;
+  color: var(--text);
+  font-family: var(--ar);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  transition: background var(--d3) var(--ease-out), color var(--d3) var(--ease-out);
+}
+
+/* ---------- header: the site's bar, held in place ----------
+   It keeps the site's brand mark, icon button and language pill, but not the
+   .top class itself: the site's fixed bar carries its own ground rule that is
+   not theme-aware yet, and this header must sit on this page's ground. */
+.acct-top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px var(--pad);
+  border-bottom: 1px solid var(--line-2);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(16px) saturate(130%);
+  color: var(--text);
+}
+.acct-top .top__brand { font-size: 15px; }
+.acct-top .top__end { margin-inline-start: auto; }
+
+/* ---------- the form ---------- */
+.acct-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(28px, 6vh, 64px) var(--pad) clamp(24px, 5vh, 56px);
+}
+.acct-wrap { width: min(432px, 100%); }
+
+.acct-h1 {
+  margin: 14px 0 0;
+  font-family: var(--ar);
+  font-size: clamp(24px, 3.4vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+.acct-sub { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+.acct-card {
+  margin-top: clamp(20px, 4vh, 28px);
+  background: var(--panel-solid);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: clamp(20px, 4vw, 26px);
+  box-shadow: var(--shadow);
+}
+
+.acct-google { height: 50px; }
+.acct-g { width: 18px; height: 18px; flex: none; }
+
+.acct-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 14px;
+  color: var(--dim);
+  font-size: 11.5px;
+  letter-spacing: .06em;
+}
+.acct-or::before, .acct-or::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+.tab {
+  flex: 1;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--d2), border-color var(--d2), background var(--d2);
+}
+.tab:hover { border-color: var(--gold); color: var(--gold); }
+.tab.on { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.tab[disabled] { opacity: .45; cursor: not-allowed; }
+
+.field { display: block; margin: 0 0 14px; }
+.field > span {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .02em;
+}
+.field input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  transition: border-color var(--d2), box-shadow var(--d2), background var(--d2);
+}
+.field input::placeholder { color: var(--dim); }
+.field input:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+.hint { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+.hint.err { color: #d9736b; }
+.acct-off { margin: 16px 0 0; text-align: center; color: var(--dim); font-size: 12px; }
+
+/* ---------- footer: the site's closing line ---------- */
+.acct-foot {
+  border-top: 1px solid var(--line-2);
+  padding: 16px var(--pad);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--dim);
+}
+.acct-foot__brand {
+  display: flex;
+  direction: ltr;
+  align-items: baseline;
+  gap: .16em;
+  font-family: var(--lat);
+  font-weight: 600;
+  letter-spacing: .16em;
+  font-size: 13px;
+}
+.acct-foot__brand .tour { color: var(--gold); }
+.acct-foot__legal { margin: 0; }
+.acct-foot__link { margin-inline-start: auto; color: var(--muted); transition: color var(--d2); }
+.acct-foot__link:hover { color: var(--gold); }
+
+@media (max-width: 460px) {
+  .acct-foot__link { margin-inline-start: 0; }
+}
