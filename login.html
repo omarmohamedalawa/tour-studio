@@ -1,51 +1,93 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sign in — Tour Studio</title>
-<meta name="theme-color" content="#0a0a0b" />
-<link rel="stylesheet" href="assets/style.css?v=12" />
+<meta name="theme-color" content="#0b0b0c" />
+<link rel="preload" href="../ows-tour-site/fonts/plex-ar-400.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="../ows-tour-site/fonts/plex-lat-600.woff2" as="font" type="font/woff2" crossorigin />
+<!-- The account screen is part of the OWS Tour site, so it loads the site's own
+     stylesheet and takes its palette, type and surfaces from the site tokens. -->
+<link rel="stylesheet" href="../ows-tour-site/site.css" />
+<link rel="stylesheet" href="assets/account.css?v=2" />
+<script>
+  /* Same theme choice as the site, applied before first paint. */
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('owstour-theme'); } catch (e) {}
+    if (t === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  })();
+</script>
 </head>
-<body class="page" data-t-doc="doc.login">
-<main class="page-main narrow">
-  <div class="brand page-brand">
-    <div class="brand-mark">360</div>
-    <div class="brand-text">
-      <h1 data-t="app.name">Tour Studio</h1>
-      <p data-t="l.tagline">360 walkthroughs for interior companies</p>
-    </div>
+<body class="acctpage" data-t-doc="doc.login">
+
+<header class="acct-top">
+  <a class="top__brand" href="../ows-tour-site/" aria-label="OWS Tour"><span class="top__ows">OWS</span><span class="top__tour">TOUR</span></a>
+  <div class="top__end">
+    <button class="icobtn" id="theme" type="button" aria-label="Switch theme" aria-pressed="false">
+      <svg class="icobtn__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+      <svg class="icobtn__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></svg>
+    </button>
+    <button class="lang" id="lang" type="button" aria-label="Switch to English"><span>EN</span></button>
   </div>
+</header>
 
-  <div class="login-language" data-lang-toggle></div>
-  <section class="card">
-    <div class="tabs" role="tablist">
-      <button id="tab-in" class="tab on" type="button" role="tab" data-t="l.signin">Sign in</button>
-      <button id="tab-up" class="tab" type="button" role="tab" disabled data-t="l.create">Create account</button>
-    </div>
+<main class="acct-main">
+  <div class="acct-wrap">
+    <p class="kicker"><span data-a-t="eyebrow">OWS TOUR · Account</span></p>
+    <h1 class="acct-h1" data-a-t="h1">Sign in to Tour Studio</h1>
+    <div class="acct-sub" data-t="l.tagline">360 walkthroughs for interior companies</div>
 
-    <form id="auth-form" novalidate autocomplete="on">
-      <label class="field">
-        <span data-t="l.email">Email</span>
-        <input id="auth-email" type="email" autocomplete="email" required placeholder="you@company.com" data-t-ph="l.email_ph" />
-      </label>
-      <label class="field">
-        <span data-t="l.password">Password</span>
-        <input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" data-t-ph="l.password_ph" />
-      </label>
-      <button id="auth-submit" class="btn gold wide" type="submit" data-t="l.submit_in">Sign in</button>
-      <p class="hint err" id="auth-error" hidden></p>
-    </form>
-    <p class="hint" id="auth-note" data-t="l.note_in">One account per company. Your tours, your logo, your link.</p>
-  </section>
+    <section class="acct-card">
+      <button id="auth-google" class="btn btn--ghost btn--wide acct-google" type="button">
+        <svg class="acct-g" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.6 30.2.5 24 .5 14.6.5 6.5 5.9 2.6 13.7l7.8 6.1C12.3 13.7 17.6 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.9 7.2l7.6 5.9c4.4-4.1 7.1-10.2 7.1-17.6z"/>
+          <path fill="#FBBC05" d="M10.4 28.2c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.1 0 19.9 0 23.5s1 7.4 2.6 10.8l7.8-6.1z"/>
+          <path fill="#34A853" d="M24 47.5c6.2 0 11.5-2 15.4-5.5l-7.6-5.9c-2.1 1.4-4.8 2.3-7.8 2.3-6.4 0-11.7-4.2-13.6-9.9l-7.8 6.1C6.5 42.1 14.6 47.5 24 47.5z"/>
+        </svg>
+        <span data-a-t="google">Continue with Google</span>
+      </button>
 
-  <p class="hint" data-t="auth.off">New accounts are switched off right now.</p>
-  <p class="foot"><a href="index.html" data-t="l.back">Back to the studio</a></p>
+      <div class="acct-or"><span data-a-t="or">or</span></div>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-in" class="tab on" type="button" role="tab" data-t="l.signin">Sign in</button>
+        <button id="tab-up" class="tab" type="button" role="tab" disabled data-t="l.create">Create account</button>
+      </div>
+
+      <form id="auth-form" novalidate autocomplete="on">
+        <label class="field">
+          <span data-t="l.email">Email</span>
+          <input id="auth-email" type="email" autocomplete="email" required placeholder="you@company.com" data-t-ph="l.email_ph" />
+        </label>
+        <label class="field">
+          <span data-t="l.password">Password</span>
+          <input id="auth-password" type="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters" data-t-ph="l.password_ph" />
+        </label>
+        <button id="auth-submit" class="btn btn--gold btn--wide" type="submit" data-t="l.submit_in">Sign in</button>
+        <div class="hint err" id="auth-error" hidden></div>
+      </form>
+
+      <div class="hint" id="auth-note" data-t="l.note_in">One account per company. Your tours, your logo, your link.</div>
+    </section>
+
+    <div class="acct-off" data-t="auth.off">New accounts are switched off right now.</div>
+  </div>
 </main>
+
+<footer class="acct-foot">
+  <span class="acct-foot__brand"><span class="ows">OWS</span><span class="tour">TOUR</span></span>
+  <span class="acct-foot__legal" data-a-t="legal">OWS Tour is a product of OWS Solutions.</span>
+  <a class="acct-foot__link" href="../ows-tour-site/" data-a-t="back_site">Back to the site</a>
+</footer>
+
 <script src="assets/config.js?v=3"></script>
 <script src="assets/util.js?v=7"></script>
-<script src="assets/i18n.js?v=16"></script>
-<script src="assets/auth.js?v=12"></script>
-<script src="assets/login.js?v=12"></script>
+<script src="assets/i18n.js?v=17"></script>
+<script src="assets/auth.js?v=13"></script>
+<script src="assets/account.js?v=4"></script>
+<script src="assets/login.js?v=13"></script>
 </body>
 </html>
