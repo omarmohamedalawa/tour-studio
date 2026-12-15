@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="referrer" content="no-referrer" />
+<meta name="robots" content="noindex" />
+<title>Accept your invitation | Tour Studio</title>
+<link rel="stylesheet" href="assets/style.css?v=12" />
+</head>
+<body class="page" data-t-doc="invite.doc">
+<main class="page-main narrow">
+  <div class="brand page-brand">
+    <div class="brand-mark">360</div>
+    <div class="brand-text"><h1 data-t="app.name">Tour Studio</h1></div>
+    <div class="lang-toggle" data-lang-toggle></div>
+  </div>
+  <section class="card">
+    <h2 data-t="invite.heading">Accept your invitation</h2>
+    <p id="invite-status" class="hint" aria-live="polite"></p>
+    <form id="invite-form" novalidate hidden>
+      <label class="field">
+        <span data-t="invite.password">New password</span>
+        <input id="invite-password" type="password" autocomplete="new-password" minlength="12" required data-t-ph="invite.minimum" />
+      </label>
+      <button id="invite-submit" class="btn gold wide" type="submit" data-t="invite.set">Set my password</button>
+    </form>
+    <a id="invite-signin" class="btn ghost wide" href="login.html?next=admin.html" data-t="l.signin" hidden>Sign in</a>
+  </section>
+</main>
+<script src="assets/config.js?v=3"></script>
+<script src="assets/util.js?v=7"></script>
+<script src="assets/i18n.js?v=13"></script>
+<script src="assets/activate.js?v=1"></script>
+</body>
+</html>

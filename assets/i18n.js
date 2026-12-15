@@ -542,6 +542,32 @@
   "c.choose_file": "اختار اللوجو",
   "c.no_file": "مفيش ملف مختار"
 });
+  Object.assign(DICT.en, {
+  "invite.doc": "Accept your invitation | Tour Studio",
+  "invite.heading": "Accept your invitation",
+  "invite.password": "New password",
+  "invite.minimum": "Use at least 12 characters.",
+  "invite.set": "Set my password",
+  "invite.check": "Checking your invitation…",
+  "invite.ready": "Choose a password for Tour Studio. This does not change your email password.",
+  "invite.busy": "Saving your password…",
+  "invite.invalid": "This invitation is missing, expired, or already used. If you have already set your password, sign in. Otherwise, ask for a new invitation.",
+  "invite.failed": "The password was not saved. Try a different password or try again in a moment.",
+  "invite.success": "Password saved. You can now sign in. Admin opens once your access has been enabled."
+});
+  Object.assign(DICT.ar, {
+  "invite.doc": "اقبل الدعوة | تور ستوديو",
+  "invite.heading": "اقبل الدعوة",
+  "invite.password": "كلمة المرور الجديدة",
+  "invite.minimum": "استخدم 12 حرف أو أكتر.",
+  "invite.set": "احفظ كلمة المرور",
+  "invite.check": "بنتأكد من الدعوة…",
+  "invite.ready": "اختار كلمة مرور لتور ستوديو. ده مش هيغيّر كلمة مرور الإيميل.",
+  "invite.busy": "بنحفظ كلمة المرور…",
+  "invite.invalid": "الدعوة ناقصة، انتهت أو اتستخدمت. لو ظبطت كلمة المرور، سجّل الدخول. غير كده، اطلب دعوة جديدة.",
+  "invite.failed": "كلمة المرور متحفظتش. جرّب كلمة مرور تانية أو حاول كمان شوية.",
+  "invite.success": "تم حفظ كلمة المرور. دلوقتي تقدر تسجّل الدخول. شاشة الإدارة هتفتح بعد تفعيل صلاحيتك."
+});
   var KEY = 'ts.lang';
   var missing = [];
 
