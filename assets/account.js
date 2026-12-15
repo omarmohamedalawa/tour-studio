@@ -35,7 +35,8 @@
       google: 'Continue with Google',
       or: 'or',
       back_site: 'Back to the site',
-      legal: 'OWS Tour is a product of OWS Solutions.'
+      legal: 'OWS Tour is a product of OWS Solutions.',
+      google_off: 'Google sign-in is not switched on yet. Use your email and password.'
     },
     ar: {
       eyebrow: 'OWS TOUR · الحساب',
@@ -43,7 +44,8 @@
       google: 'كمّل بحساب جوجل',
       or: 'أو',
       back_site: 'رجوع للموقع',
-      legal: 'OWS Tour منتج من OWS Solutions.'
+      legal: 'OWS Tour منتج من OWS Solutions.',
+      google_off: 'الدخول بجوجل لسه متفعّلش. استخدم إيميلك والباسورد.'
     }
   };
   function paintStrings() {
@@ -55,6 +57,10 @@
   }
   paintStrings();
   document.addEventListener('ts:lang', paintStrings);
+  TS.acctText = function (key) {
+    var table = STRINGS[TS.i18n.lang()] || STRINGS.en;
+    return table[key] || STRINGS.en[key] || key;
+  };
 
   /* ------------------------------------------------------- language */
   /* The site hands the studio ts.lang when its account button is used, so that
