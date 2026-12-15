@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Tour Studio — 360 walkthroughs</title>
 <meta name="theme-color" content="#0a0a0b" />
-<link rel="stylesheet" href="assets/style.css?v=12" />
+<link rel="stylesheet" href="assets/style.css?v=13" />
 </head>
 <body>
 
@@ -222,6 +222,9 @@
 
   <nav id="v-strip" class="room-strip" aria-label="Rooms" data-t-aria="st.rooms"></nav>
 
+  <button id="v-edge-l" class="edge-hint left" type="button" hidden></button>
+  <button id="v-edge-r" class="edge-hint right" type="button" hidden></button>
+
   <div id="v-loader" class="loader" aria-live="polite">
     <div class="spinner" aria-hidden="true"></div>
     <p id="v-loader-text">Loading room</p>
@@ -235,7 +238,7 @@
       <h2 id="v-intro-title">Walkthrough</h2>
       <p id="v-intro-sub">Drag to look around. Tap a doorway to move to the next room.</p>
       <button id="v-start" class="btn gold wide" type="button" data-t="v.start">Start walkthrough</button>
-      <p class="fineprint" data-t="v.fineprint">On a Meta Quest, open this same link and tap Enter VR.</p>
+      <p class="fineprint" data-t="v.fineprint" hidden>On a Meta Quest, open this same link and tap Enter VR.</p>
     </div>
   </div>
 
@@ -256,6 +259,6 @@
 <script src="assets/store.js?v=12"></script>
 <script src="assets/draft.js?v=3"></script>
 <script src="assets/studio.js?v=12"></script>
-<script src="assets/viewer.js?v=12"></script>
+<script src="assets/viewer.js?v=13"></script>
 </body>
 </html>
