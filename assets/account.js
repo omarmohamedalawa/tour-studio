@@ -25,6 +25,37 @@
     store(TKEY, theme);
   });
 
+  /* -------------------------------------------------------- strings */
+  /* The account screen's site-side wording lives with the screen; the studio
+     dictionary stays the app's own. */
+  var STRINGS = {
+    en: {
+      eyebrow: 'OWS TOUR · Account',
+      h1: 'Sign in to Tour Studio',
+      google: 'Continue with Google',
+      or: 'or',
+      back_site: 'Back to the site',
+      legal: 'OWS Tour is a product of OWS Solutions.'
+    },
+    ar: {
+      eyebrow: 'OWS TOUR · الحساب',
+      h1: 'تسجيل الدخول إلى تور ستوديو',
+      google: 'كمّل بحساب جوجل',
+      or: 'أو',
+      back_site: 'رجوع للموقع',
+      legal: 'OWS Tour منتج من OWS Solutions.'
+    }
+  };
+  function paintStrings() {
+    var table = STRINGS[TS.i18n.lang()] || STRINGS.en;
+    TS.$$('[data-a-t]').forEach(function (el) {
+      var v = table[el.getAttribute('data-a-t')];
+      if (v) el.textContent = v;
+    });
+  }
+  paintStrings();
+  document.addEventListener('ts:lang', paintStrings);
+
   /* ------------------------------------------------------- language */
   /* The site hands the studio ts.lang when its account button is used, so that
      wins; owstour-lang covers a visitor who only ever changed it on the site. */
