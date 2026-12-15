@@ -74,24 +74,24 @@
         t.published = !t.published;
         render();
         toast(t.published ? TS.t('d.published_toast') : TS.t('d.hidden_toast'));
-      }).catch(function (e) { toast(e.message); });
+      }).catch(function (e) { toast(TS.userError(e)); });
     });
     btn(TS.t('c.duplicate'), 'ghost', function () {
       TS.store.duplicateTour(t, slug).then(function () { return loadTours(); })
         .then(function () { toast(TS.t('d.duplicated')); })
-        .catch(function (e) { toast(e.message); });
+        .catch(function (e) { toast(TS.userError(e)); });
     });
     btn(TS.t('c.delete'), 'danger', function () {
       if (!window.confirm(t.title ? TS.t('d.confirm_delete', { title: t.title }) : TS.t('d.confirm_delete_t'))) return;
       TS.store.deleteTour(t.id).then(function () { return loadTours(); })
         .then(function () { toast(TS.t('d.deleted')); })
-        .catch(function (e) { toast(e.message); });
+        .catch(function (e) { toast(TS.userError(e)); });
     });
 
     return TS.el('li', { class: 'tour-row' }, [
       img,
       TS.el('div', { class: 'tour-main' }, [
-        TS.el('h3', { text: t.title || 'Untitled tour' }),
+        TS.el('h3', { text: t.title || TS.t('d.untitled') }),
         TS.el('p', { class: 'tour-meta', text: meta })
       ]),
       actions
@@ -120,7 +120,15 @@
     });
   }
 
+  function translateCompanyForm(editing) {
+    $('#company-title').textContent = TS.t(editing ? 'd.edit_title' : 'd.setup_title');
+    $('#co-save').textContent = TS.t(editing ? 'c.save' : 'd.create');
+    $('#co-slug-preview').textContent = TS.t('d.slug_hint', { slug: '\u2066raif-interiors\u2069' });
+    var im = $('#co-logo-preview img'); if (im) im.alt = TS.t('d.logo_alt');
+  }
+
   function showCompanyForm(editing) {
+    translateCompanyForm(editing);
     var c = state.company;
     $('#company').hidden = false;
     $('#company-title').textContent = editing ? TS.t('d.edit_title') : TS.t('d.setup_title');
@@ -132,7 +140,7 @@
     var preview = $('#co-logo-preview');
     preview.innerHTML = '';
     var url = state.logoUrl || (c && c.logo_url);
-    if (url) { preview.hidden = false; preview.appendChild(TS.el('img', { src: url, alt: 'Logo' })); }
+    if (url) { preview.hidden = false; preview.appendChild(TS.el('img', { src: url, alt: TS.t('d.logo_alt') })); }
     else preview.hidden = true;
     if (!editing) $('#company').scrollIntoView({ block: 'start' });
   }
@@ -153,21 +161,26 @@
     var preview = $('#co-logo-preview');
     preview.innerHTML = '';
     preview.hidden = false;
-    preview.appendChild(TS.el('img', { src: state.logoUrl, alt: 'Logo' }));
+    preview.appendChild(TS.el('img', { src: state.logoUrl, alt: TS.t('d.logo_alt') }));
   });
 
   $('#co-save').addEventListener('click', function () {
     var name = $('#co-input-name').value.trim();
     var slug = slugify($('#co-input-slug').value.trim() || name);
+    var btn = $('#co-save');
     if (!name) return err(TS.t('d.err_name'));
     if (!slug) return err(TS.t('d.err_slug'));
-    var btn = $('#co-save');
     btn.disabled = true;
-    var work = state.logoBlob ? TS.store.uploadLogo(state.user.id, state.logoBlob) : Promise.resolve(state.company && state.company.logo_url);
-    work.then(function (logoUrl) {
-      var patch = { name: name, slug: slug, logo_url: logoUrl || null };
-      return state.company ? TS.store.updateCompany(state.user.id, patch)
-                           : TS.store.saveCompany(Object.assign({ id: state.user.id }, patch));
+    var details = { name: name, slug: slug };
+    var work = state.company
+      ? TS.store.updateCompany(state.user.id, details)
+      : TS.store.saveCompany(Object.assign({ id: state.user.id }, details));
+    work.then(function (row) {
+      state.company = row;
+      if (!state.logoBlob) return row;
+      return TS.store.uploadLogo(state.user.id, state.logoBlob).then(function (logoUrl) {
+        return TS.store.updateCompany(state.user.id, { logo_url: logoUrl });
+      });
     }).then(function (row) {
       state.company = row;
       state.logoBlob = null;
@@ -178,7 +191,7 @@
       return loadTours();
     }).catch(function (e) {
       btn.disabled = false;
-      err(e.message);
+      err(TS.userError(e));
     });
 
     function err(msg) {
@@ -202,12 +215,10 @@
   document.addEventListener('ts:lang', function () {
     TS.i18n.apply();
     document.title = TS.t('doc.dash');
-    if (state.company) {
-      render();
-      TS.store.updateCompany(state.company.id, { lang: TS.i18n.lang() }).catch(function () {});
-    } else {
-      showCompanyForm(false);
-    }
+    $('#co-error').hidden = true;
+    $('#dash-toast').classList.remove('on');
+    if (state.company) render();
+    if (!$('#company').hidden) translateCompanyForm(!!state.company);
   });
 
   TS.auth.ensure().then(function (session) {
@@ -216,13 +227,12 @@
     return TS.store.myCompany(session.user.id).then(function (c) {
       if (!c) { showCompanyForm(false); return; }
       state.company = c;
-      if (c.lang) { TS.i18n.adopt(c.lang); TS.i18n.apply(); }
       $('#dash').hidden = false;
       render();
       return loadTours();
     });
   }).catch(function (e) {
     $('#co-sub').textContent = TS.t('d.could_not_load');
-    toast(e.message);
+    toast(TS.userError(e));
   });
 })();

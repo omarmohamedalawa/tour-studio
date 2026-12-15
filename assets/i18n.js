@@ -496,6 +496,52 @@
     "auth.failed": "الطلب فشل ({status})"
   });
 
+  Object.assign(DICT.en, {
+  "st.room_name": "Room name",
+  "st.delete_room": "Delete {room}",
+  "st.uploaded": "Added as \"{name}\"",
+  "hs.pending": "New doorway",
+  "hs.to": "To {room}",
+  "hs.gone": "a deleted room",
+  "hs.del_to": "Delete doorway to {room}",
+  "warn.no_doors": "{room} has no doorways yet. Visitors can reach it from the room list.",
+  "d.heading": "Your tours",
+  "d.untitled": "Untitled tour",
+  "d.logo_alt": "Company logo",
+  "a.no_companies": "No companies yet.",
+  "a.plan_for": "Plan for {name}",
+  "a.active": "Active",
+  "a.disabled": "Disabled",
+  "c.error": "Something went wrong. Try again.",
+  "err.denied": "This screen is for the platform operator only.",
+  "d.copy_title": "{title} copy",
+  "hs.fallback": "Next room",
+  "c.choose_file": "Choose logo",
+  "c.no_file": "No file selected"
+});
+  Object.assign(DICT.ar, {
+  "st.room_name": "اسم الأوضة",
+  "st.delete_room": "احذف {room}",
+  "st.uploaded": "اتضافت باسم «{name}»",
+  "hs.pending": "باب جديد",
+  "hs.to": "إلى {room}",
+  "hs.gone": "أوضة اتحذفت",
+  "hs.del_to": "احذف الباب اللي بيوصل إلى {room}",
+  "warn.no_doors": "{room} مفيهاش أبواب لسه. الزوار يقدروا يدخلوها من قائمة الأوض.",
+  "d.heading": "جولاتك",
+  "d.untitled": "جولة من غير اسم",
+  "d.logo_alt": "لوجو الشركة",
+  "a.no_companies": "مفيش شركات لسه.",
+  "a.plan_for": "باقة {name}",
+  "a.active": "شغّالة",
+  "a.disabled": "موقوفة",
+  "c.error": "حصلت مشكلة. جرّب تاني.",
+  "err.denied": "الشاشة دي للمشغّل بس.",
+  "d.copy_title": "نسخة من {title}",
+  "hs.fallback": "الأوضة اللي بعدها",
+  "c.choose_file": "اختار اللوجو",
+  "c.no_file": "مفيش ملف مختار"
+});
   var KEY = 'ts.lang';
   var missing = [];
 
@@ -547,8 +593,10 @@
         b.type = 'button';
         b.className = 'lang-btn' + (code === lang ? ' on' : '');
         b.textContent = code === 'en' ? 'EN' : 'ع';
+        b.dataset.language = code;
+        b.lang = code;
         b.setAttribute('aria-pressed', code === lang ? 'true' : 'false');
-        b.setAttribute('aria-label', code === 'en' ? 'English' : 'العربية');
+        b.setAttribute('aria-label', code === 'en' ? 'English' : (lang === 'en' ? 'Arabic' : 'العربية'));
         b.addEventListener('click', function () { set(code); });
         host.appendChild(b);
       });
@@ -565,6 +613,7 @@
   }
 
   TS.t = t;
+  TS.userError = function (err, fallback) { return err && err.localized ? err.message : t(fallback || 'c.error'); };
   TS.i18n = {
     t: t,
     lang: function () { return lang; },

@@ -30,14 +30,14 @@
         $('#admin-denied').hidden = false;
         $('#admin-strip').textContent = TS.t('a.unavailable');
       } else {
-        $('#admin-strip').textContent = e.message;
+        $('#admin-strip').textContent = TS.userError(e);
       }
     });
   }
 
   function act(fn, okMsg) {
     return fn().then(function () { toast(okMsg); return load(); })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { toast(TS.userError(e)); });
   }
 
   function toursBlock(row) {
@@ -56,14 +56,14 @@
         a.appendChild(TS.el('span', { class: 'hint', text: TS.t('a.rooms', { n: t.rooms }) + ' · ' + TS.t(t.published ? 'd.published' : 'd.hidden') + ' · ' + when(t.updated_at) }));
         box.appendChild(a);
       });
-    }).catch(function (e) { box.textContent = e.message; });
+    }).catch(function (e) { box.textContent = TS.userError(e); });
     return box;
   }
 
   function rowEl(row) {
-    var planSel = TS.el('select', { class: 'mini-select', 'aria-label': 'Plan for ' + row.name });
+    var planSel = TS.el('select', { class: 'mini-select', 'aria-label': TS.t('a.plan_for', { name: row.name }) });
     PLANS.forEach(function (p) {
-      var o = TS.el('option', { value: p, text: p });
+      var o = TS.el('option', { value: p, text: TS.t('plan.' + p) });
       if (p === row.plan) o.selected = true;
       planSel.appendChild(o);
     });
@@ -81,7 +81,7 @@
       var next = row.status === 'active' ? 'disabled' : 'active';
       if (next === 'disabled' && !window.confirm(TS.t('a.confirm_disable', { name: row.name }))) return;
       act(function () { return TS.store.rpc('admin_set_company', { p_id: row.company_id, p_status: next, p_plan: null }); },
-        TS.t('a.status_set', { name: row.name, status: TS.t(next === 'active' ? 'a.enable' : 'a.disable') }));
+        TS.t('a.status_set', { name: row.name, status: TS.t(next === 'active' ? 'a.active' : 'a.disabled') }));
     });
 
     var creditBtn = TS.el('button', { class: 'btn ghost sm', type: 'button', text: TS.t('a.credit') });
@@ -109,7 +109,7 @@
         TS.el('span', { text: TS.t('a.rooms', { n: row.rooms }) }),
         TS.el('span', { text: mb(row.bytes) }),
         TS.el('span', { text: TS.t('plan.' + row.plan) + (row.plan === 'pay' ? ' (' + TS.t('d.credits_many', { n: row.tour_credits }) + ')' : '') }),
-        TS.el('span', { class: row.status === 'active' ? 'ok' : 'bad', text: row.status })
+        TS.el('span', { class: row.status === 'active' ? 'ok' : 'bad', text: TS.t(row.status === 'active' ? 'a.active' : 'a.disabled') })
       ]),
       actions
     ]);
@@ -135,7 +135,9 @@
   document.addEventListener('ts:lang', function () {
     TS.i18n.apply();
     document.title = TS.t('doc.admin');
-    if (state.rows.length) render();
+    $('#dash-toast').classList.remove('on');
+    if (!$('#admin-denied').hidden) $('#admin-strip').textContent = TS.t('a.unavailable');
+    else render();
   });
 
   TS.auth.ensure().then(function (s) {

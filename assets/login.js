@@ -7,7 +7,7 @@
 
   function target() {
     if (next === 'studio') return 'index.html';
-    return next;
+    return /^(dashboard\.html|admin\.html|index\.html(?:\?edit=[a-z0-9-]+)?)$/.test(next) ? next : 'dashboard.html';
   }
 
   function setMode(m) {
@@ -34,6 +34,8 @@
     var email = $('#auth-email').value.trim();
     var password = $('#auth-password').value;
     if (!email || !password) return error(TS.t('l.err_required'));
+    if (!$('#auth-email').validity.valid) return error(TS.t('auth.bademail'));
+    if (password.length < 6) return error(TS.t('auth.short'));
     var btn = $('#auth-submit');
     btn.disabled = true;
     btn.textContent = mode === 'in' ? TS.t('l.busy_in') : TS.t('l.busy_up');
@@ -42,16 +44,16 @@
     var work = mode === 'in' ? TS.auth.signIn(email, password) : TS.auth.signUp(email, password);
     work.then(function (session) {
       if (!session) {
-        error(TS.t('l.err_confirm'));
         btn.disabled = false;
         setMode('in');
+        error(TS.t('l.err_confirm'));
         return;
       }
       location.replace(target());
     }).catch(function (err) {
       btn.disabled = false;
       setMode(mode);
-      error(err.message || TS.t('l.err_generic'));
+      error(TS.userError(err, 'l.err_generic'));
     });
   });
 

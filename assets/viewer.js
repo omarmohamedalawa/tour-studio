@@ -43,15 +43,6 @@
 
   function applyBrand(tour, brand) {
     if (!brand || !brand.name) return;
-    if (brand.lang === 'ar' || brand.lang === 'en') {
-      TS.i18n.adopt(brand.lang);
-      TS.i18n.apply();
-      var n = ((tour.data || {}).rooms || []).length;
-      var subEl = TS.$('#v-intro-sub');
-      if (subEl) subEl.textContent = n === 1 ? TS.t('v.sub1') : TS.t('v.sub', { n: n });
-      TS.$('#v-title').textContent = tour.title || TS.t('v.title');
-      TS.$('#v-intro-title').textContent = tour.title || TS.t('v.title');
-    }
     var mark = document.querySelector('#viewer .brand-mark');
     if (mark && brand.logo_url) {
       mark.innerHTML = '';
@@ -76,7 +67,7 @@
       intro.appendChild(sp);
       intro.hidden = false;
     }
-    document.title = (tour.title || 'Walkthrough') + ' \u2014 ' + brand.name;
+    document.title = (tour.title || TS.t('v.title')) + ' \u2014 ' + brand.name;
   }
 
   function buildModel(tour) {
@@ -187,7 +178,7 @@
     window.setTimeout(function () {
       current = slug;
       sceneName.textContent = ROOMS[slug].name;
-      document.title = ROOMS[slug].name + ' — ' + (TS.$('#v-title').textContent || 'walkthrough');
+      document.title = ROOMS[slug].name + ' — ' + (TS.$('#v-title').textContent || TS.t('v.title'));
       renderStrip();
       if (location.hash.slice(1) !== slug) history.replaceState(null, '', '#' + slug);
 
@@ -314,11 +305,11 @@
         showError(TS.t('v.no_rooms'));
         return;
       }
-      var title = tour.title || 'Walkthrough';
+      var title = tour.title || TS.t('v.title');
       TS.$('#v-title').textContent = title;
       TS.$('#v-intro-title').textContent = title;
       TS.$('#v-intro-sub').textContent = ORDER.length === 1 ? TS.t('v.sub1') : TS.t('v.sub', { n: ORDER.length });
-      document.title = title + ' — 360 walkthrough';
+      document.title = title + ' | ' + TS.t('pub.default_title');
       if (tour.company_slug) {
         TS.store.getBrand(tour.company_slug).then(function (b) { applyBrand(tour, b); }).catch(function () {});
       }
@@ -330,7 +321,7 @@
         detectVR();
       });
     }).catch(function (err) {
-      showError(err.message || TS.t('v.failed'));
+      showError(TS.userError(err, 'v.failed'));
     });
   }
 

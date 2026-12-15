@@ -125,7 +125,7 @@ body { overflow: hidden; }
 .log { margin: 12px 0 4px; display: grid; gap: 8px; }
 .log-item {
   font-size: 13.5px; padding: 10px 12px; border-radius: 12px;
-  background: rgba(255,255,255,.05); border-left: 3px solid var(--line); color: var(--text);
+  background: rgba(255,255,255,.05); border-inline-start: 3px solid var(--line); color: var(--text);
 }
 .log-item.bad { background: rgba(224,115,107,.1); border-left-color: var(--danger); }
 .log-item.good { background: rgba(126,201,138,.09); border-left-color: var(--ok); }
@@ -249,7 +249,7 @@ body { overflow: hidden; }
 .modal-card h2 { margin: 0 0 6px; font-size: 19px; font-weight: 680; }
 .modal-card .row { display: flex; gap: 10px; margin-top: 16px; }
 .modal-card .row .btn, .modal-card .row a { flex: 1; }
-.steps { margin: 12px 0 0; padding-left: 20px; font-size: 14.5px; color: #ddd9d2; }
+.steps { margin: 12px 0 0; padding-inline-start: 20px; font-size: 14.5px; color: #ddd9d2; }
 .steps li { margin-bottom: 10px; }
 .steps strong { color: var(--text); }
 
@@ -403,16 +403,14 @@ body.page { background: #0a0a0b; color: #f4f1ea; min-height: 100vh; }
 
 /* ---------------- language toggle + RTL ---------------- */
 .lang-toggle { display: inline-flex; border: 1px solid #2a2a30; border-radius: 999px; overflow: hidden; background: #141416; }
-.lang-btn { border: 0; background: transparent; color: #cfcac0; font: inherit; font-size: 12px; font-weight: 700; padding: 8px 10px; min-width: 34px; min-height: 32px; cursor: pointer; }
+.lang-btn { border: 0; background: transparent; color: #cfcac0; font: inherit; font-size: 12px; font-weight: 700; padding: 8px 10px; min-width: 44px; min-height: 44px; cursor: pointer; }
 .lang-btn.on { background: #e2c178; color: #16130c; }
 .lang-btn:focus-visible { outline: 2px solid #e2c178; outline-offset: -2px; }
 [dir="rtl"] .arrow { display: inline-block; transform: scaleX(-1); }
 [dir="rtl"] body { font-family: "Noto Kufi Arabic", "Cairo", "Segoe UI", Tahoma, sans-serif; }
-[dir="rtl"] .bar { flex-direction: row-reverse; }
 [dir="rtl"] .brand, [dir="rtl"] .brand-text, [dir="rtl"] .room-meta, [dir="rtl"] .tour-main, [dir="rtl"] .admin-main { text-align: right; }
 [dir="rtl"] .brand-text h1, [dir="rtl"] .brand-text p { text-align: right; }
 [dir="rtl"] .room-card, [dir="rtl"] .tour-row, [dir="rtl"] .admin-row { text-align: right; }
-[dir="rtl"] .row, [dir="rtl"] .bar-actions, [dir="rtl"] .section-head { flex-direction: row-reverse; }
 [dir="rtl"] .row-actions { justify-content: flex-start; }
 [dir="rtl"] .linkbox input, [dir="rtl"] #pub-link, [dir="rtl"] input[type="email"], [dir="rtl"] #co-input-slug { direction: ltr; text-align: left; }
 [dir="rtl"] .steps li, [dir="rtl"] .hint { text-align: right; }
@@ -420,3 +418,9 @@ body.page { background: #0a0a0b; color: #f4f1ea; min-height: 100vh; }
 [dir="rtl"] .sheet h3, [dir="rtl"] .modal-card h2 { text-align: right; }
 [dir="rtl"] .editor-title { text-align: right; }
 [dir="rtl"] .fineprint, [dir="rtl"] .foot { text-align: center; }
+
+.login-language { margin-block: 0 12px; }
+[dir="rtl"] .start-room { text-align: start; }
+.page { overflow-y: auto; }
+
+.tab:disabled { opacity: 0.55; }

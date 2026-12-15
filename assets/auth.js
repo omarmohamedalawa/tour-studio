@@ -37,15 +37,17 @@
     return s;
   }
 
+  function localized(message) { var e = new Error(message); e.localized = true; return e; }
+
   function friendly(err) {
     var m = String((err && err.message) || '');
-    if (/Invalid login credentials/i.test(m)) return new Error(TS.t('auth.invalid'));
-    if (/already registered|already been registered|User already/i.test(m)) return new Error(TS.t('auth.exists'));
-    if (/Email not confirmed/i.test(m)) return new Error(TS.t('auth.unconfirmed'));
-    if (/at least 6 characters|Password should be/i.test(m)) return new Error(TS.t('auth.short'));
-    if (/Unable to validate email|invalid format/i.test(m)) return new Error(TS.t('auth.bademail'));
-    if (/rate limit|too many/i.test(m)) return new Error(TS.t('auth.rate'));
-    if (/signups not allowed/i.test(m)) return new Error(TS.t('auth.off'));
+    if (/Invalid login credentials/i.test(m)) return localized(TS.t('auth.invalid'));
+    if (/already registered|already been registered|User already/i.test(m)) return localized(TS.t('auth.exists'));
+    if (/Email not confirmed/i.test(m)) return localized(TS.t('auth.unconfirmed'));
+    if (/at least 6 characters|Password should be/i.test(m)) return localized(TS.t('auth.short'));
+    if (/Unable to validate email|invalid format/i.test(m)) return localized(TS.t('auth.bademail'));
+    if (/rate limit|too many/i.test(m)) return localized(TS.t('auth.rate'));
+    if (/signups not allowed/i.test(m)) return localized(TS.t('auth.off'));
     return err;
   }
 

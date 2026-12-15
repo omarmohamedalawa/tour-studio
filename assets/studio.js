@@ -51,17 +51,19 @@
     });
   }
 
+  function imageError(key, vars) { return Object.assign(new Error(TS.t(key, vars)), { localized: true }); }
+
   function prepareImage(file) {
     if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp)$/i.test(file.name || '')) {
-      return Promise.reject(new Error(TS.t('e.not_image')));
+      return Promise.reject(imageError('e.not_image'));
     }
     return loadBitmap(file).then(function (bmp) {
       var ratio = bmp.width / bmp.height;
       if (Math.abs(ratio - 2) > 0.1) {
-        throw new Error(TS.t('e.ratio', { w: bmp.width, h: bmp.height, r: ratio.toFixed(2) }));
+        throw imageError('e.ratio', { w: bmp.width, h: bmp.height, r: ratio.toFixed(2) });
       }
       if (bmp.width < 1000) {
-        throw new Error(TS.t('e.small', { w: bmp.width }));
+        throw imageError('e.small', { w: bmp.width });
       }
       var w = Math.min(bmp.width, 4096);
       var h = Math.round(w / 2);
@@ -72,7 +74,7 @@
       if (bmp.close) bmp.close();
       return new Promise(function (resolve, reject) {
         canvas.toBlob(function (blob) {
-          if (!blob) return reject(new Error(TS.t('e.process')));
+          if (!blob) return reject(imageError('e.process'));
           resolve({ blob: blob, w: w, h: h });
         }, 'image/jpeg', 0.86);
       });
@@ -136,11 +138,11 @@
             url: URL.createObjectURL(prep.blob)
           };
           state.rooms.push(room);
-          logAdd(file.name, 'added as “' + name + '”', 'good');
+          logAdd(file.name, TS.t('st.uploaded', { name: name }), 'good');
           renderRooms();
           return TS.draft.putBlob(room.id, prep.blob).catch(function () {});
         }).catch(function (err) {
-          logAdd(file.name, err.message || 'could not be added', 'bad');
+          logAdd(file.name, TS.userError(err, 'e.process'), 'bad');
         });
       });
     });
@@ -164,7 +166,7 @@
       var thumb = TS.el('div', { class: 'room-thumb' });
       if (room.url) thumb.style.backgroundImage = 'url("' + room.url + '")';
 
-      var nameInput = TS.el('input', { class: 'room-name', type: 'text', value: room.name, 'aria-label': 'Room name' });
+      var nameInput = TS.el('input', { class: 'room-name', type: 'text', value: room.name, 'aria-label': TS.t('st.room_name') });
       nameInput.addEventListener('click', function (e) { e.stopPropagation(); });
       nameInput.addEventListener('change', function () {
         var prev = room.name;
@@ -192,10 +194,10 @@
 
       var meta = TS.el('div', { class: 'room-meta' }, [nameInput, sub]);
 
-      var openBtn = TS.el('button', { class: 'btn gold sm', type: 'button', text: 'Open' });
+      var openBtn = TS.el('button', { class: 'btn gold sm', type: 'button', text: TS.t('c.open') });
       openBtn.addEventListener('click', function (e) { e.stopPropagation(); openEditor(room); });
 
-      var delBtn = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': 'Delete ' + room.name });
+      var delBtn = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': TS.t('st.delete_room', { room: room.name }) });
       delBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         if (!window.confirm(TS.t('t.confirm_room', { room: room.name }))) return;
@@ -361,7 +363,7 @@
       sky.setAttribute('tex-src', room.url);
       renderMarkers();
     }).catch(function (err) {
-      TS.toast(err.message || TS.t('t.viewer_failed'));
+      TS.toast(TS.t('t.viewer_failed'));
       TS.$('#editor').hidden = true;
     });
   }
@@ -370,7 +372,7 @@
     if (!ed.room) return;
     TS.$('#editor-room-name').textContent = ed.room.name;
     var n = ed.room.hotspots.length;
-    var sub = n + ' doorway' + (n === 1 ? '' : 's');
+    var sub = TS.t(n === 1 ? 'st.doorways_one' : 'st.doorways_many', { n: n });
     if (wiz.active) {
       var seen = Object.keys(wiz.visited).length;
       sub = TS.t('ed.room_of', { i: seen, n: state.rooms.length }) + ' · ' + sub;
@@ -509,7 +511,7 @@
     if (!room) return;
     var to = TS.$('#hs-target').value;
     var targetRoom = roomById(to);
-    var label = TS.$('#hs-label').value.trim() || (targetRoom ? targetRoom.name : 'Next room');
+    var label = TS.$('#hs-label').value.trim() || (targetRoom ? targetRoom.name : TS.t('hs.fallback'));
     var wasEditing = !!ed.editing;
 
     if (wasEditing) {
@@ -596,7 +598,7 @@
     if (ed.pending && !ed.editing) {
       var pending = TS.el('div', { class: 'marker pending' }, [
         TS.el('span', { class: 'marker-dot' }),
-        TS.el('span', { text: 'new doorway' })
+        TS.el('span', { text: TS.t('hs.pending') })
       ]);
       pending._pending = ed.pending;
       layer.appendChild(pending);
@@ -665,7 +667,7 @@
     state.rooms.forEach(function (r) { byId[r.id] = r; });
     state.rooms.forEach(function (r) {
       if (!r.hotspots.length) {
-        out.push(r.name + ' has no doorways yet, so visitors can only reach it from the room list.');
+        out.push(TS.t('warn.no_doors', { room: r.name }));
         return;
       }
       r.hotspots.forEach(function (h) {
@@ -700,7 +702,7 @@
         state.company = c;
         runPublish(c);
       });
-    }).catch(function (e) { showPublishError(e.message || TS.t('e.start_failed')); });
+    }).catch(function (e) { showPublishError(TS.userError(e, 'e.start_failed')); });
   }
 
   function runPublish(company) {
@@ -726,7 +728,7 @@
     state.rooms.forEach(function (room, i) {
       chain = chain.then(function () {
         setProgress(0.05 + (i / total) * 0.85, TS.t('pub.uploading_one', { room: room.name, i: i + 1, n: total }));
-        var path = id + '/' + room.slug + '.jpg';
+        var path = TS.auth.user().id + '/tours/' + id + '/' + room.slug + '.jpg';
         var stored = room.blob ? TS.store.uploadImage(path, room.blob) : Promise.resolve(room.img);
         return stored.then(function (url) {
           data.rooms.push({
@@ -775,7 +777,7 @@
       }
       updatePublishState();
     }).catch(function (err) {
-      showPublishError(err.message || TS.t('e.publish_failed'));
+      showPublishError(TS.userError(err, 'e.publish_failed'));
     });
   }
 
@@ -816,7 +818,7 @@
         updatePublishState();
         TS.toast(TS.t('t.editing'));
       });
-    }).catch(function (e) { TS.toast(e.message); });
+    }).catch(function (e) { TS.toast(TS.userError(e)); });
   }
 
   function paintCompany() {
@@ -844,6 +846,8 @@
     document.addEventListener('ts:lang', function () {
       TS.i18n.apply();
       document.title = TS.t('doc.studio');
+      logReset();
+      TS.$('#studio-toast').classList.remove('on');
       renderRooms();
       updatePublishState();
       if (ed.room && !TS.$('#editor').hidden) refreshEditorHeader();
@@ -979,12 +983,12 @@
       var item = TS.el('li', { class: 'hs-item' }, [
         TS.el('div', { class: 'hs-text' }, [
           document.createTextNode(hs.label),
-          TS.el('small', { text: 'to ' + (target ? target.name : 'a deleted room') })
+          TS.el('small', { text: TS.t('hs.to', { room: target ? target.name : TS.t('hs.gone') }) })
         ])
       ]);
-      var edit = TS.el('button', { class: 'btn ghost sm', type: 'button', text: 'Edit' });
+      var edit = TS.el('button', { class: 'btn ghost sm', type: 'button', text: TS.t('c.edit') });
       edit.addEventListener('click', function () { openHotspotSheet(hs, null); });
-      var del = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': 'Delete doorway to ' + hs.label });
+      var del = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': TS.t('hs.del_to', { room: hs.label }) });
       del.addEventListener('click', function () {
         ed.editing = hs;
         deleteHotspot();

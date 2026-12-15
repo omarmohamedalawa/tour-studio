@@ -35,6 +35,7 @@
   }
 
   var MESSAGES = [
+    [/NOT_ADMIN/, function () { return TS.t('err.denied'); }],
     [/PLAN_LIMIT_TOURS:(\d+)/, function (m) { return TS.t(m[1] === '1' ? 'err.plan_tours' : 'err.plan_tours_pl', { n: m[1] }); }],
     [/PLAN_LIMIT_ROOMS:(\d+)/, function (m) { return TS.t('err.plan_rooms', { n: m[1] }); }],
     [/PLAN_NO_CREDITS/, function () { return TS.t('err.credits'); }],
@@ -54,8 +55,8 @@
       var m = detail.match(MESSAGES[i][0]);
       if (m) { msg = MESSAGES[i][1](m); break; }
     }
-    if (!msg) msg = what + ' (' + res.status + ')' + (detail ? ': ' + detail.slice(0, 160) : '');
-    var err = new Error(msg); err.status = res.status; err.detail = detail; return err;
+    if (!msg) msg = what + ' (' + res.status + ')';
+    var err = new Error(msg); err.status = res.status; err.detail = detail; err.localized = true; return err;
   }
 
   function json(res, what) {
@@ -142,7 +143,7 @@
     duplicateTour: function (tour, companySlug) {
       var copy = {
         id: TS.uid(8),
-        title: (tour.title || 'Tour') + ' copy',
+        title: TS.t('d.copy_title', { title: tour.title || TS.t('d.untitled') }),
         data: tour.data,
         updated_at: new Date().toISOString(),
         published: false,
@@ -192,7 +193,7 @@
       if (/jpeg|jpg/.test(blob.type)) ext = 'jpg';
       else if (/svg/.test(blob.type)) ext = 'svg';
       else if (/webp/.test(blob.type)) ext = 'webp';
-      var path = 'logos/' + uid + '-' + Date.now() + '.' + ext;
+      var path = uid + '/logos/' + Date.now()  + '.' + ext;
       return fetch(base() + '/storage/v1/object/' + bucket() + '/' + path, {
         method: 'POST',
         headers: headers({ 'content-type': blob.type || 'image/png', 'cache-control': 'public, max-age=31536000', 'x-upsert': 'true' }),
