@@ -61,6 +61,7 @@
      wins; owstour-lang covers a visitor who only ever changed it on the site. */
   var saved = read('ts.lang') || read(LKEY);
   if (saved === 'ar' || saved === 'en') TS.i18n.set(saved, { silent: true });
+  paintStrings();   /* the wording follows the language just adopted */
 
   function paintLang() {
     var en = TS.i18n.lang() === 'en';
