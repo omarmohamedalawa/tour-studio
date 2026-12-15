@@ -179,6 +179,72 @@
       b.addEventListener('click', function () { goTo(slug); });
       strip.appendChild(b);
     });
+    if (TS.$('#v-map') && !TS.$('#v-map').hidden) buildMap();
+  }
+
+  function introLine() {
+    var names = ORDER.map(function (s) { return ROOMS[s].name; });
+    if (names.length === 1) return TS.t('v.sub1');
+    var list = names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+    return TS.t('v.sub_rooms', { list: list });
+  }
+
+  /* Room map: where you are and what else there is. */
+  function buildMap() {
+    var nodes = TS.$('#v-map-nodes');
+    var here = TS.$('#v-map-here');
+    if (!nodes) return;
+    if (here) here.textContent = TS.t('v.map_here', { room: ROOMS[current] ? ROOMS[current].name : '' });
+    nodes.innerHTML = '';
+    ORDER.forEach(function (slug, i) {
+      if (i) {
+        var link = document.createElement('span');
+        link.className = 'map-link';
+        nodes.appendChild(link);
+      }
+      var b = TS.el('button', {
+        class: 'map-node' + (slug === current ? ' on' : ''),
+        type: 'button',
+        text: ROOMS[slug].name
+      });
+      b.setAttribute('aria-current', slug === current ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        TS.$('#v-map').hidden = true;
+        goTo(slug);
+      });
+      nodes.appendChild(b);
+    });
+  }
+
+  /* Closing state: only rendered when the tour actually carries a real
+     contact path. Nothing is invented here. */
+  function buildContact(tour) {
+    var box = TS.$('#v-map-contact');
+    if (!box) return;
+    var c = (tour && tour.data && tour.data.contact) || null;
+    box.innerHTML = '';
+    if (!c || (!c.phone && !c.email)) { box.hidden = true; return; }
+    var brand = TS.$('#v-brand');
+    var name = (brand && !brand.hidden && brand.textContent) || '';
+    var title = document.createElement('p');
+    title.className = 'contact-title';
+    title.textContent = name ? TS.t('v.contact', { brand: name }) : TS.t('v.contact', { brand: '' });
+    box.appendChild(title);
+    if (c.phone) {
+      var tel = document.createElement('a');
+      tel.className = 'btn gold contact-link';
+      tel.href = 'tel:' + String(c.phone).replace(/[^+0-9]/g, '');
+      tel.textContent = c.phone;
+      box.appendChild(tel);
+    }
+    if (c.email) {
+      var mail = document.createElement('a');
+      mail.className = 'btn ghost contact-link';
+      mail.href = 'mailto:' + c.email;
+      mail.textContent = c.email;
+      box.appendChild(mail);
+    }
+    box.hidden = false;
   }
 
   function buildHotspots(slug) {
@@ -195,6 +261,7 @@
       el.setAttribute('position', p.x + ' ' + (1.6 + p.y) + ' ' + p.z);
       el.setAttribute('ts-face-camera', '');
       el.setAttribute('data-room', targetSlug);
+      el.setAttribute('animation__in', 'property: scale; from: 0.72 0.72 0.72; to: 1 1 1; dur: 320; easing: easeOutCubic');
       el.classList.add('hs-entity');
 
       var disc = document.createElement('a-circle');
@@ -254,6 +321,24 @@
     });
   }
 
+  /* A room change should feel like a move, not a cut: the camera settles
+     from a slightly wider lens onto the room. Hotspots share the camera, so
+     they stay on their doors throughout. */
+  function settleIn() {
+    var camEl = TS.$('#v-cam');
+    if (!camEl) return;
+    var from = 80, to = 72, t0 = 0;
+    function ease(t) { return 1 - Math.pow(1 - t, 3); }
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var k = Math.min(1, (ts - t0) / 560);
+      camEl.setAttribute('fov', (from + (to - from) * ease(k)).toFixed(2));
+      if (k < 1) window.requestAnimationFrame(step);
+    }
+    camEl.setAttribute('fov', from);
+    window.requestAnimationFrame(step);
+  }
+
   function goTo(slug, opts) {
     opts = opts || {};
     if (!ROOMS[slug] || switching) return;
@@ -277,6 +362,7 @@
         finished = true;
         if (my !== token) return;
         buildHotspots(slug);
+        settleIn();
         hideLoader();
         fade.classList.remove('on');
         switching = false;
@@ -374,6 +460,22 @@
     TS.toast(TS.t('v.start_toast'));
   });
 
+  var mapBtn = TS.$('#v-map-btn');
+  if (mapBtn) {
+    mapBtn.addEventListener('click', function () {
+      var panel = TS.$('#v-map');
+      if (!panel) return;
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden) buildMap();
+    });
+  }
+  var mapPanel = TS.$('#v-map');
+  if (mapPanel) {
+    mapPanel.addEventListener('click', function (evt) {
+      if (evt.target === mapPanel) mapPanel.hidden = true;
+    });
+  }
+
   TS.$('#v-retry').addEventListener('click', function () {
     location.reload();
   });
@@ -403,7 +505,8 @@
       var title = tour.title || TS.t('v.title');
       TS.$('#v-title').textContent = title;
       TS.$('#v-intro-title').textContent = title;
-      TS.$('#v-intro-sub').textContent = ORDER.length === 1 ? TS.t('v.sub1') : TS.t('v.sub', { n: ORDER.length });
+      TS.$('#v-intro-sub').textContent = introLine();
+      buildContact(tour);
       document.title = title + ' | ' + TS.t('pub.default_title');
       if (tour.company_slug) {
         TS.store.getBrand(tour.company_slug).then(function (b) { applyBrand(tour, b); }).catch(function () {});
