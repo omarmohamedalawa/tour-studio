@@ -95,6 +95,9 @@
       var world = h.el.object3D.getWorldPosition(V3());
       var p = world.clone().project(cam);
       var onScreen = p.z < 1 && Math.abs(p.x) < 0.86;
+      /* The label is wide, so near the edge it would be cut off by the screen.
+         Hide it there and let the edge hint carry the door instead. */
+      if (h.labelEl && h.labelEl.object3D) h.labelEl.object3D.visible = onScreen;
       if (onScreen) return;
       var local = cam.worldToLocal(world.clone());
       var right = local.x > 0;
@@ -304,7 +307,7 @@
       };
       el.addEventListener('click', open);
       label.addEventListener('click', open);
-      hsEls.push({ el: el, slug: targetSlug, name: ROOMS[targetSlug].name });
+      hsEls.push({ el: el, slug: targetSlug, name: ROOMS[targetSlug].name, labelEl: label });
       el.addEventListener('mouseenter', function () {
         ring.setAttribute('material', 'color: #ffffff; shader: flat; depthTest: false');
       });
