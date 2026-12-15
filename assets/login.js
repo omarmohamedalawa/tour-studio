@@ -30,12 +30,28 @@
     el.hidden = false;
   }
 
+  /* Google only exists once the provider is switched on in Supabase. Ask the
+     project's public settings first, so a visitor never lands on a raw error
+     page; if the check cannot run, let the sign-in try. */
+  function googleReady() {
+    var cfg = window.TS_CONFIG || {};
+    return fetch(String(cfg.supabaseUrl).replace(/\/+$/, '') + '/auth/v1/settings', { headers: { apikey: cfg.anonKey } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { return !d || !d.external ? true : d.external.google === true; })
+      .catch(function () { return true; });
+  }
+
   $('#auth-google').addEventListener('click', function () {
     var btn = $('#auth-google');
     btn.disabled = true;
     var label = btn.querySelector('span');
     if (label) label.textContent = TS.t('l.google_busy');
-    location.href = TS.auth.googleUrl(target());
+    googleReady().then(function (ready) {
+      if (ready) { location.href = TS.auth.googleUrl(target()); return; }
+      btn.disabled = false;
+      if (label) label.textContent = TS.acctText('google');
+      error(TS.acctText('google_off'));
+    });
   });
 
   $('#tab-in').addEventListener('click', function () { setMode('in'); });
