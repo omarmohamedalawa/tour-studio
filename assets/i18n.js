@@ -258,7 +258,7 @@
   "nx.finish": "خلّص وانشر",
   "ls.title": "الأبواب في الأوضة دي",
   "ls.none": "مفيش لسه. اضغط على باب في الصورة عشان تضيفه.",
-  "ls.setview": "خلّي الأوضة تبدأ ناحية اتجاه نظري",
+  "ls.setview": "خلّي الأوضة تبدأ في اتجاه نظري",
   "ls.close": "إغلاق",
   "pub.publishing": "جاري النشر…",
   "pub.uploading": "بنرفع الصور",
@@ -593,8 +593,16 @@
   var KEY = 'ts.lang';
   var missing = [];
 
+  /* The marketing site keeps the visitor's language under owstour-lang on the
+     same origin, and the studio's own switch writes both keys. So the site's key
+     is read first: a language picked on the site opens the studio in it, and a
+     language picked here carries back out. */
   function stored() {
-    try { return localStorage.getItem(KEY); } catch (e) { return null; }
+    try {
+      var site = localStorage.getItem('owstour-lang');
+      if (site === 'ar' || site === 'en') return site;
+      return localStorage.getItem(KEY);
+    } catch (e) { return null; }
   }
 
   var lang = stored() === 'ar' ? 'ar' : 'en';
@@ -656,6 +664,9 @@
   function set(code, opts) {
     lang = code === 'ar' ? 'ar' : 'en';
     try { localStorage.setItem(KEY, lang); } catch (e) {}
+    /* the site keeps its own key on the same origin: write it too, so a language
+       picked inside the studio carries to the marketing site and back */
+    try { localStorage.setItem('owstour-lang', lang); } catch (e) {}
     apply();
     if (!opts || !opts.silent) {
       try { document.dispatchEvent(new CustomEvent('ts:lang', { detail: { lang: lang } })); } catch (e) {}
