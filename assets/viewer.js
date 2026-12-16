@@ -130,13 +130,19 @@
 
   function applyBrand(tour, brand) {
     if (!brand || !brand.name) return;
+    /* the ring carries the client's identity, the same way the studio does:
+       their logo, or their initial when they have none */
     var mark = document.querySelector('#viewer .brand-mark');
-    if (mark && brand.logo_url) {
+    if (mark) {
       mark.innerHTML = '';
-      var im = document.createElement('img');
-      im.src = brand.logo_url;
-      im.alt = brand.name;
-      mark.appendChild(im);
+      if (brand.logo_url) {
+        var im = document.createElement('img');
+        im.src = brand.logo_url;
+        im.alt = brand.name;
+        mark.appendChild(im);
+      } else {
+        mark.textContent = (brand.name || 'T').slice(0, 1).toUpperCase();
+      }
     }
     var line = TS.$('#v-brand');
     if (line) { line.textContent = brand.name; line.hidden = false; }
