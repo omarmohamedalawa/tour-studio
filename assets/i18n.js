@@ -558,13 +558,17 @@
     "ed.name_label": "Room name",
     "hs.pick_title": "Where does this door lead?",
     "hs.pick_more": "Label and details",
-    "t.guided": "Type the room's name, then tap a doorway in the photo."
+    "t.guided": "Type the room's name, then tap a doorway in the photo.",
+    "t.publishing_wait": "Still publishing. Give it a moment.",
+    "t.label_discard": "Leave without saving this doorway?"
   });
   Object.assign(DICT.ar, {
     "ed.name_label": "اسم الأوضة",
     "hs.pick_title": "الباب ده يوصل فين؟",
     "hs.pick_more": "علامة وتفاصيل",
-    "t.guided": "اكتب اسم الأوضة، وبعدين اضغط على الباب في الصورة."
+    "t.guided": "اكتب اسم الأوضة، وبعدين اضغط على الباب في الصورة.",
+    "t.publishing_wait": "لسه بينشر. استنى ثانية.",
+    "t.label_discard": "تسيب الباب ده من غير ما تحفظ؟"
   });
   Object.assign(DICT.en, {
   "invite.doc": "Accept your invitation | Tour Studio",
