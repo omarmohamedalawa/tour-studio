@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>الخصوصية — Tour Studio</title>
+<meta name="theme-color" content="#0b0b0c" />
+<link rel="stylesheet" href="assets/site-tokens.css?v=2" />
+<link rel="stylesheet" href="assets/legal.css?v=1" />
+<script>
+  (function () {
+    try { if (localStorage.getItem('owstour-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
+    try { if (localStorage.getItem('ts.legal.lang') === 'en') { document.documentElement.setAttribute('lang', 'en'); document.documentElement.setAttribute('dir', 'ltr'); } } catch (e) {}
+  })();
+</script>
+</head>
+<body class="legal" data-page="privacy">
+
+<header class="lg-top">
+  <a class="lg-brand" href="index.html" aria-label="Tour Studio"><span class="lg-mark">360</span><span class="lg-name">Tour Studio</span></a>
+  <div class="lg-actions">
+    <button class="lg-btn" id="theme" type="button" aria-label="Switch theme">◐</button>
+    <button class="lg-btn lg-lang" id="lang" type="button" aria-label="Switch to English"><span class="lg-lang-ar">EN</span><span class="lg-lang-en">ع</span></button>
+  </div>
+</header>
+
+<main class="lg-main">
+
+  <p class="lg-kicker">
+    <span class="ar">OWS TOUR · الخصوصية</span>
+    <span class="en">OWS TOUR · PRIVACY</span>
+  </p>
+  <h1 class="lg-h1">
+    <span class="ar">الخصوصية</span>
+    <span class="en">Privacy</span>
+  </h1>
+  <p class="lg-lede">
+    <span class="ar">إيه اللي بنخزّنه لما تستخدم Tour Studio، وفين بيتخزن، وإزاي تمسحه.</span>
+    <span class="en">What Tour Studio stores while you use it, where it lives, and how to get rid of it.</span>
+  </p>
+
+  <section class="lg-sec">
+    <h2><span class="ar">اللي بنخزّنه</span><span class="en">What we store</span></h2>
+    <ul>
+      <li>
+        <span class="ar"><strong>الدخول:</strong> لما تسجّل الدخول بحساب Google بيوصلنا بريدك الإلكتروني. كلمة السر بتاعتك مع Google، وإحنا مش بنشوفها.</span>
+        <span class="en"><strong>Sign-in:</strong> when you sign in with Google we receive your email address. Your password stays with Google and we never see it.</span>
+      </li>
+      <li>
+        <span class="ar"><strong>الشركة:</strong> الاسم، والجزء اللي بيظهر في لينك الجولة، واللوجو لو رفعته.</span>
+        <span class="en"><strong>Your company:</strong> the name, the part that shows in the tour link, and the logo if you upload one.</span>
+      </li>
+      <li>
+        <span class="ar"><strong>الجولات:</strong> اسم الجولة، وأسماء الغرف، وصور ٣٦٠ اللي ترفعها، والأبواب اللي بتربط الغرف ببعضها.</span>
+        <span class="en"><strong>Your tours:</strong> the tour name, room names, the 360 images you upload, and the doorways that link the rooms.</span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="lg-sec">
+    <h2><span class="ar">المسوّدات بتفضل على جهازك</span><span class="en">Drafts stay on your device</span></h2>
+    <p>
+      <span class="ar">قبل ما تدوس «انشر»، الصور وتعديلات الغرف بتتخزن في متصفحك على الجهاز ده. مفيش حاجة بتترفع قبل النشر.</span>
+      <span class="en">Until you press Publish, the photos and room edits are kept in your browser on that device. Nothing is uploaded before you publish.</span>
+    </p>
+  </section>
+
+  <section class="lg-sec">
+    <h2><span class="ar">البيانات بتتخزن فين</span><span class="en">Where the data lives</span></h2>
+    <p>
+      <span class="ar">تسجيل الدخول وقاعدة البيانات والصور على <strong>Supabase</strong>. صفحات الموقع نفسه بتتقدّم من <strong>GitHub Pages</strong>. وخطوة تسجيل الدخول بتعملها <strong>Google</strong>. التلاتة دول بيشغلوا الخدمة، ومفيش حد تاني بياخد البيانات.</span>
+      <span class="en">Sign-in, the database and the images sit on <strong>Supabase</strong>. The pages themselves are served by <strong>GitHub Pages</strong>. The sign-in step is handled by <strong>Google</strong>. Those three run the service, and nobody else receives the data.</span>
+    </p>
+  </section>
+
+  <section class="lg-sec">
+    <h2><span class="ar">الجولة المنشورة بتتفتح لأي حد معاه اللينك</span><span class="en">A published tour is open to anyone with the link</span></h2>
+    <p>
+      <span class="ar">الجولة بعد النشر ملهاش حساب: أي حد معاه اللينك يفتحها. الصور بتتقدّم من لينك مباشر، فلو حد خد لينك صورة، اللينك بيفضل شغال حتى لو خفيت الجولة أو مسحتها بعد كده.</span>
+      <span class="en">A published tour needs no account: anyone holding the link can open it. Images are served from a direct URL, so if someone keeps an image link it keeps working even after you hide or delete the tour.</span>
+    </p>
+  </section>
+
+  <section class="lg-sec">
+    <h2><span class="ar">اللي مش بنعمله</span><span class="en">What we do not do</span></h2>
+    <p>
+      <span class="ar">مش بنبيع بياناتك. مفيش تتبّع إعلانات ولا أدوات تحليل من طرف تالت على الستوديو ولا على الجولات.</span>
+      <span class="en">We do not sell your data. There are no advertising trackers and no third-party analytics on the studio or on the tours.</span>
+    </p>
+  </section>
+
+  <section class="lg-sec">
+    <h2><span class="ar">اللي بيتخزن في المتصفح</span><span class="en">What your browser keeps</span></h2>
+    <p>
+      <span class="ar">بنجزّن حاجتين في متصفحك: جلستك عشان تفضل داخل، والمسوّدة بتاعتك. مفيش كوكيز إعلانات.</span>
+      <span class="en">Your browser storage holds two things: your session, so you stay signed in, and your draft. There are no advertising cookies.</span>
+    </p>
+  </section>
+
+  <section class="lg-sec">
+    <h2><span class="ar">مسح بياناتك</span><span class="en">Deleting your data</span></h2>
+    <p>
+      <span class="ar">امسح جولة من لوحة التحكم وبتتشال. عايز تمسح الحساب بالشركة وكل الجولات؟ ابعت لنا على العنوان تحت وإحنا بنعملها.</span>
+      <span class="en">Delete a tour from the dashboard and it is removed. To delete your account with its company and every tour, write to us at the address below and we will do it.</span>
+    </p>
+  </section>
+
+  <section class="lg-sec">
+    <h2><span class="ar">للتواصل</span><span class="en">Contact</span></h2>
+    <p class="lg-todo">
+      <span class="ar">[لازم يتضاف عنوان بريد للدعم هنا قبل النشر.]</span>
+      <span class="en">[A support email address has to be added here before this page goes live.]</span>
+    </p>
+  </section>
+
+</main>
+
+<footer class="lg-foot">
+  <nav>
+    <a href="index.html"><span class="ar">الستوديو</span><span class="en">Studio</span></a>
+    <a href="privacy.html" aria-current="page"><span class="ar">الخصوصية</span><span class="en">Privacy</span></a>
+    <a href="terms.html"><span class="ar">الشروط</span><span class="en">Terms</span></a>
+  </nav>
+  <p class="lg-copy">© 2026 OWS Solutions</p>
+</footer>
+
+<script src="assets/legal.js?v=1"></script>
+</body>
+</html>
