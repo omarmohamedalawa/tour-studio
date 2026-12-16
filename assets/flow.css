@@ -1,0 +1,60 @@
+/* The first-run path: name the room you are standing in, then tap the doorways.
+   Kept in its own file so the studio's look (style.css) stays one thing. */
+
+.editor-name {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 66px);
+  left: 12px;
+  right: 12px;
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 12px;
+  border-radius: 14px;
+  background: rgba(12, 12, 14, .72);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .16);
+}
+.editor-name label {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .3px;
+  color: rgba(255, 255, 255, .66);
+}
+.editor-name input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .08);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 15.5px;
+  font-weight: 600;
+}
+[dir="rtl"] .editor-name input { font-family: var(--font-ar); }
+.editor-name input::placeholder { color: rgba(255, 255, 255, .45); }
+.editor-name input:focus {
+  outline: none;
+  border-color: var(--gold);
+  background: rgba(255, 255, 255, .15);
+}
+.editor-name .btn { flex: none; }
+
+/* the door picker reuses the start-room list, with a taller thumb */
+#hs-pick .start-rooms { margin: 12px 0 2px; }
+#hs-pick .start-room { min-height: 60px; }
+
+/* a room that already has its doorways reads as done in the list */
+.room-sub.done { color: var(--ok); }
+
+/* the room-name field in the list looks like something you can type in */
+.room-name {
+  border-bottom: 1px dashed var(--hair);
+  border-radius: 0;
+}
+.room-name:focus { border-bottom-style: solid; }

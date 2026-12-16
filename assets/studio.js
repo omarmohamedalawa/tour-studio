@@ -20,6 +20,8 @@
 
   var state = { id: null, title: '', publishedUrl: '', rooms: [] };
   var saveTimer = null;
+  /* the guided first run opens once, on the upload that makes a tour possible */
+  var guidedOpened = false;
 
   /* ---------------------------------------------------------------- draft */
 
@@ -142,6 +144,8 @@
           var room = {
             id: 'r' + TS.uid(6),
             name: name,
+            /* named after the file, so the name field is worth opening on */
+            auto: true,
             slug: uniqueSlug(name),
             view: 0,
             w: prep.w,
@@ -162,6 +166,41 @@
     chain.then(function () {
       persist();
       updatePublishState();
+      openGuidedOnce();
+    });
+  }
+
+  /* ------------------------------------------------ guided first run */
+
+  function anyHotspots() {
+    return state.rooms.some(function (r) { return r.hotspots.length > 0; });
+  }
+
+  /* The photos are in, so the next thing on screen is the tour itself: the
+     first room, its name ready to type over, its doorways one tap away. */
+  function openGuidedOnce() {
+    if (guidedOpened) return;
+    if (ed.room) return;
+    if (state.rooms.length < 2) return;
+    if (anyHotspots()) return;
+    if (state.publishedUrl) return;
+    guidedOpened = true;
+    beginWizard(state.rooms[0].id);
+    TS.toast(TS.t('t.guided'));
+  }
+
+  /* one place that renames a room: the list field and the editor field both
+     come through here, so a doorway label that mirrored the name follows */
+  function renameRoom(room, next) {
+    var prev = room.name;
+    room.name = next;
+    room.slug = uniqueSlug(next, room);
+    state.rooms.forEach(function (r) {
+      r.hotspots.forEach(function (h) {
+        if (h.to !== room.id) return;
+        var bare = String(h.label || '').replace(/^\d+\s+/, '').trim();
+        if (!h.label || h.label === prev || bare === prev) h.label = next;
+      });
     });
   }
 
@@ -181,19 +220,16 @@
 
       var nameInput = TS.el('input', { class: 'room-name', type: 'text', value: room.name, 'aria-label': TS.t('st.room_name') });
       nameInput.addEventListener('click', function (e) { e.stopPropagation(); });
+      nameInput.setAttribute('enterkeyhint', 'done');
+      nameInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); nameInput.blur(); }
+      });
       nameInput.addEventListener('change', function () {
-        var prev = room.name;
         var next = nameInput.value.trim() || TS.t('st.room_word');
-        room.name = next;
-        room.slug = uniqueSlug(next, room);
-        // doorway labels that simply mirrored this room's name follow the rename
-        state.rooms.forEach(function (r) {
-          r.hotspots.forEach(function (h) {
-            if (h.to !== room.id) return;
-            var bare = String(h.label || '').replace(/^\d+\s+/, '').trim();
-            if (!h.label || h.label === prev || bare === prev) h.label = next;
-          });
-        });
+        if (next !== room.name) {
+          renameRoom(room, next);
+          room.auto = false;
+        }
         renderRooms();
         persist();
         updatePublishState();
@@ -201,7 +237,7 @@
 
       var count = room.hotspots.length;
       var sub = TS.el('div', {
-        class: 'room-sub',
+        class: 'room-sub' + (count ? ' done' : ''),
         text: count ? (count === 1 ? TS.t('st.doorways_one', { n: count }) : TS.t('st.doorways_many', { n: count })) : TS.t('st.no_doorways')
       });
 
@@ -365,6 +401,9 @@
     TS.$('#editor').hidden = false;
     refreshEditorHeader();
     closeSheets();
+    /* focus while the tap that opened this room is still fresh, so a phone
+       opens its keyboard; the scene's own callback below covers the rest */
+    if (room.auto) focusName(true);
     TS.$('#editor-hint').textContent = wiz.active
       ? TS.t('ed.hint_wizard')
       : (room.hotspots.length ? TS.t('ed.hint_more') : TS.t('ed.hint'));
@@ -375,6 +414,9 @@
       sky.setAttribute('rotation', '0 ' + (room.view || 0) + ' 0');
       sky.setAttribute('tex-src', room.url);
       renderMarkers();
+      /* a room still carrying its file name opens with the name ready to type
+         over: focus and select, so one keystroke replaces it */
+      if (room.auto) focusName(true);
     }).catch(function (err) {
       TS.toast(TS.t('t.viewer_failed'));
       TS.$('#editor').hidden = true;
@@ -384,6 +426,7 @@
   function refreshEditorHeader() {
     if (!ed.room) return;
     TS.$('#editor-room-name').textContent = ed.room.name;
+    syncNameField();
     var n = ed.room.hotspots.length;
     var sub = TS.t(n === 1 ? 'st.doorways_one' : 'st.doorways_many', { n: n });
     if (wiz.active) {
@@ -421,6 +464,40 @@
     });
   }
 
+  /* ------------------------------------------------------- the name field */
+
+  function nameField() { return TS.$('#editor-name-input'); }
+
+  function syncNameField() {
+    var el = nameField();
+    if (!el) return;
+    if (document.activeElement !== el && ed.room) el.value = ed.room.name;
+  }
+
+  function focusName(selectAll) {
+    var el = nameField();
+    if (!el) return;
+    try {
+      el.focus({ preventScroll: true });
+      if (selectAll) el.select();
+    } catch (e) {}
+  }
+
+  function commitName() {
+    var el = nameField();
+    if (!el || !ed.room) return;
+    var next = el.value.trim() || TS.t('st.room_word');
+    if (next !== ed.room.name) {
+      renameRoom(ed.room, next);
+      ed.room.auto = false;
+      persist();
+      renderRooms();
+      updatePublishState();
+    }
+    el.value = ed.room.name;
+    TS.$('#editor-room-name').textContent = ed.room.name;
+  }
+
   function closeEditor() {
     TS.$('#editor').hidden = true;
     TS.$('#hs-next').hidden = true;
@@ -434,6 +511,7 @@
   function closeSheets() {
     TS.$('#hs-sheet').hidden = true;
     TS.$('#hs-list').hidden = true;
+    TS.$('#hs-pick').hidden = true;
     ed.pending = null;
     ed.editing = null;
     renderMarkers();
@@ -449,10 +527,10 @@
     if (!down || !ed.room) return;
     var moved = Math.sqrt(Math.pow(e.clientX - down.x, 2) + Math.pow(e.clientY - down.y, 2));
     if (moved > 12 || Date.now() - down.t > 700) return; // that was a look-around drag
-    if (!TS.$('#hs-sheet').hidden || !TS.$('#hs-list').hidden) return;
+    if (!TS.$('#hs-sheet').hidden || !TS.$('#hs-list').hidden || !TS.$('#hs-pick').hidden) return;
     var hit = pointToYawPitch(e.clientX, e.clientY);
     if (!hit) return;
-    openHotspotSheet(null, hit);
+    openPickSheet(hit);
   }
 
   function pointToYawPitch(clientX, clientY) {
@@ -517,6 +595,81 @@
     TS.$('#hs-list').hidden = true;
     TS.$('#hs-sheet').hidden = false;
     renderMarkers();
+  }
+
+  /* ------------------------------------------- one tap: where does it lead */
+
+  /* Tapping a doorway in the photo asks one question, with the answers as
+     buttons: which room is behind it. Picking one saves the doorway with the
+     room's own name on the marker, which is right almost every time. The full
+     sheet (label, delete, coordinates) is one tap further, for the rest. */
+  function openPickSheet(hit) {
+    var room = ed.room;
+    if (!room) return;
+    if (state.rooms.length < 2) {
+      TS.toast(TS.t('t.add_another'));
+      return;
+    }
+    ed.editing = null;
+    ed.pending = hit;
+
+    var host = TS.$('#hs-pick-rooms');
+    host.innerHTML = '';
+    var others = state.rooms.filter(function (r) { return r.id !== room.id; });
+    if (wiz.active) {
+      others.sort(function (a, b) {
+        var av = wiz.visited[a.id] ? 1 : 0;
+        var bv = wiz.visited[b.id] ? 1 : 0;
+        return av - bv;
+      });
+    }
+    others.forEach(function (r) {
+      var thumb = TS.el('span', { class: 'start-thumb' });
+      if (r.url) thumb.style.backgroundImage = 'url("' + r.url + '")';
+      var b = TS.el('button', { class: 'start-room', type: 'button' }, [
+        thumb,
+        TS.el('span', { class: 'start-name', text: r.name })
+      ]);
+      b.addEventListener('click', function () { addDoorwayTo(r.id); });
+      host.appendChild(b);
+    });
+
+    TS.$('#hs-pick-coords').textContent = TS.t('hs.coords_new', {
+      yaw: Math.round(hit.yaw),
+      pitch: Math.round(hit.pitch)
+    });
+    TS.$('#hs-sheet').hidden = true;
+    TS.$('#hs-list').hidden = true;
+    TS.$('#hs-pick').hidden = false;
+    renderMarkers();
+  }
+
+  function addDoorwayTo(toId) {
+    var room = ed.room;
+    if (!room || !ed.pending) return;
+    var target = roomById(toId);
+    room.hotspots.push({
+      id: 'h' + TS.uid(6),
+      yaw: Math.round(ed.pending.yaw * 10) / 10,
+      pitch: Math.round(ed.pending.pitch * 10) / 10,
+      to: toId,
+      label: target ? target.name : TS.t('hs.fallback')
+    });
+    ed.pending = null;
+    ed.editing = null;
+    TS.$('#hs-pick').hidden = true;
+    refreshEditorHeader();
+    renderRooms();
+    persist();
+    updatePublishState();
+
+    if (wiz.active) {
+      renderMarkers();
+      showNextSheet(toId);
+    } else {
+      closeSheets();
+      TS.toast(TS.t('t.doorway_saved'));
+    }
   }
 
   function saveHotspot() {
@@ -962,6 +1115,24 @@
     TS.$('#hs-delete').addEventListener('click', deleteHotspot);
     TS.$('#hs-list-close').addEventListener('click', closeSheets);
     TS.$('#hs-setview').addEventListener('click', setEntryView);
+
+    var nameEl = TS.$('#editor-name-input');
+    nameEl.addEventListener('change', commitName);
+    nameEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); nameEl.blur(); }
+    });
+    TS.$('#editor-name-done').addEventListener('click', function () {
+      commitName();
+      nameEl.blur();
+    });
+
+    TS.$('#hs-pick-cancel').addEventListener('click', closeSheets);
+    TS.$('#hs-pick-more').addEventListener('click', function () {
+      var hit = ed.pending;
+      TS.$('#hs-pick').hidden = true;
+      if (hit) openHotspotSheet(null, hit);
+      else closeSheets();
+    });
 
     TS.$('#hs-target').addEventListener('change', function (e) {
       var label = TS.$('#hs-label');
