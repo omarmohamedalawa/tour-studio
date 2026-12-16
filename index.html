@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Tour Studio — 360 walkthroughs</title>
 <meta name="theme-color" content="#0a0a0b" />
-<link rel="stylesheet" href="assets/style.css?v=16" />
+<link rel="stylesheet" href="assets/site-tokens.css?v=1" />
+<link rel="stylesheet" href="assets/style.css?v=17" />
 </head>
 <body>
 
@@ -21,6 +22,10 @@
       </div>
     </div>
     <div class="bar-actions">
+      <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false" aria-label="Light mode">
+        <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+        <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></svg>
+      </button>
       <div class="lang-toggle" data-lang-toggle></div>
       <a class="btn ghost sm" id="btn-dash" href="dashboard.html" data-t="c.mytours">My tours</a>
       <button id="btn-help" class="btn ghost sm" type="button" data-t="c.help">Help</button>
@@ -261,6 +266,7 @@
 
 <script src="assets/config.js?v=3"></script>
 <script src="assets/util.js?v=7"></script>
+<script src="assets/theme.js?v=1"></script>
 <script src="assets/i18n.js?v=17"></script>
 <script src="assets/labels.js?v=3"></script>
 <script src="assets/auth.js?v=13"></script>
