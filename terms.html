@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0b0b0c" />
 <link rel="stylesheet" href="assets/site-tokens.css?v=2" />
 <link rel="stylesheet" href="assets/legal.css?v=1" />
+<link rel="stylesheet" href="../ows-tour-site/site-header.css?v=1" />
 <script>
   (function () {
     try { if (localStorage.getItem('owstour-theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}
@@ -16,11 +17,17 @@
 </head>
 <body class="legal" data-page="terms">
 
-<header class="lg-top">
-  <a class="lg-brand" href="index.html" aria-label="Tour Studio"><span class="lg-mark">360</span><span class="lg-name">Tour Studio</span></a>
-  <div class="lg-actions">
-    <button class="lg-btn" id="theme" type="button" aria-label="Switch theme">◐</button>
-    <button class="lg-btn lg-lang" id="lang" type="button" aria-label="Switch to English"><span class="lg-lang-ar">EN</span><span class="lg-lang-en">ع</span></button>
+<header class="hdr hdr--sticky">
+  <a class="hdr__brand" href="index.html" aria-label="Tour Studio">
+    <span class="hdr__mark">360</span>
+    <span class="hdr__id"><span class="hdr__name">Tour Studio</span></span>
+  </a>
+  <div class="hdr__end">
+    <button class="hdr__ico" id="theme" type="button" aria-label="Switch theme">
+      <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+      <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></svg>
+    </button>
+    <button class="hdr__lang lg-lang" id="lang" type="button" aria-label="Switch to English"><span class="lg-lang-ar">EN</span><span class="lg-lang-en">ع</span></button>
   </div>
 </header>
 
