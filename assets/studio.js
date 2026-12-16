@@ -1226,13 +1226,19 @@
         if (!c) return;
         var h1 = TS.$('#studio .brand h1');
         if (h1) h1.textContent = c.name;
+        /* the mark says the same thing on every screen: the company's logo,
+           or its initial when it has none, exactly as the dashboard shows it */
         var mark = TS.$('#studio .brand-mark');
-        if (mark && c.logo_url) {
+        if (mark) {
           mark.innerHTML = '';
-          var im = document.createElement('img');
-          im.src = c.logo_url;
-          im.alt = c.name;
-          mark.appendChild(im);
+          if (c.logo_url) {
+            var im = document.createElement('img');
+            im.src = c.logo_url;
+            im.alt = c.name;
+            mark.appendChild(im);
+          } else {
+            mark.textContent = (c.name || 'T').slice(0, 1).toUpperCase();
+          }
         }
       });
     }).catch(function () {});
