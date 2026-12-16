@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0a0a0b" />
 <link rel="stylesheet" href="assets/site-tokens.css?v=1" />
 <link rel="stylesheet" href="assets/style.css?v=17" />
+<link rel="stylesheet" href="assets/flow.css?v=1" />
 </head>
 <body>
 
@@ -80,7 +81,26 @@
       <button id="btn-editor-doorways" class="btn ghost sm" type="button"><span data-t="ed.doorways">Doorways</span> <span id="doorway-count" class="pill">0</span></button>
     </header>
 
+    <!-- room name, right where you are looking at the room -->
+    <div class="editor-name">
+      <label for="editor-name-input" data-t="ed.name_label">Room name</label>
+      <input id="editor-name-input" type="text" autocomplete="off" enterkeyhint="done" data-t-aria="st.room_name" />
+      <button id="editor-name-done" class="btn gold sm" type="button" data-t="c.done">Done</button>
+    </div>
+
     <div class="editor-hint" id="editor-hint" data-t="ed.hint">Tap a doorway in the photo to link it to another room</div>
+
+    <!-- one tap: which room is behind this doorway -->
+    <div class="sheet" id="hs-pick" hidden>
+      <div class="sheet-grip"></div>
+      <h3 data-t="hs.pick_title">Where does this door lead?</h3>
+      <p class="hint" id="hs-pick-coords"></p>
+      <div id="hs-pick-rooms" class="start-rooms"></div>
+      <div class="row">
+        <button id="hs-pick-cancel" class="btn ghost" type="button" data-t="c.cancel">Cancel</button>
+        <button id="hs-pick-more" class="btn ghost sm" type="button" data-t="hs.pick_more">Label and details</button>
+      </div>
+    </div>
 
     <!-- new / edit hotspot -->
     <div class="sheet" id="hs-sheet" hidden>
@@ -267,12 +287,12 @@
 <script src="assets/config.js?v=3"></script>
 <script src="assets/util.js?v=7"></script>
 <script src="assets/theme.js?v=1"></script>
-<script src="assets/i18n.js?v=17"></script>
+<script src="assets/i18n.js?v=18"></script>
 <script src="assets/labels.js?v=3"></script>
 <script src="assets/auth.js?v=13"></script>
 <script src="assets/store.js?v=12"></script>
 <script src="assets/draft.js?v=3"></script>
-<script src="assets/studio.js?v=13"></script>
+<script src="assets/studio.js?v=14"></script>
 <script src="assets/viewer.js?v=16"></script>
 </body>
 </html>
