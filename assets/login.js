@@ -11,7 +11,7 @@
 
   function target() {
     if (next === 'studio') return 'index.html';
-    return /^(dashboard\.html|admin\.html|index\.html(?:\?edit=[a-z0-9-]+)?)$/.test(next) ? next : 'dashboard.html';
+    return /^(dashboard\.html|admin\.html|index\.html(?:\?edit=[a-z0-9-]+)?(?:#[a-z0-9-]*)?)$/.test(next) ? next : 'dashboard.html';
   }
 
   function setMode(m) {
