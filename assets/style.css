@@ -107,36 +107,11 @@ body { overflow: hidden; }
   font-family: var(--font-label);
 }
 
-/* ---------- top bar ---------- */
-.bar {
-  position: relative;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: calc(env(safe-area-inset-top, 0px) + 12px) var(--pad) 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 96%, transparent) 0%, color-mix(in srgb, var(--bg) 86%, transparent) 70%, color-mix(in srgb, var(--bg) 0%, transparent) 100%);
-}
-.brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
-/* the mark is the site's language: a hairline ring with the letterspaced word
-   inside it, not a filled tile */
-.brand-mark {
-  width: 36px; height: 36px; flex: none;
-  border-radius: 999px;
-  display: grid; place-items: center;
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--gold);
-  font-family: var(--font-ui);
-  font-size: 10px; font-weight: 600; letter-spacing: .1em;
-}
-.brand-text { min-width: 0; }
-.brand-text h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* ---------- top bar ----------
+   The bar itself is not styled here. Every surface of the product loads one
+   header stylesheet, site-header.css, and this file only says where the bar
+   sits on a studio page. */
 #v-vr[hidden] { display: none; }
-.brand-text p { margin: 3px 0 0; font-size: var(--label-size); letter-spacing: .18em; text-transform: uppercase;
-  color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-[dir="rtl"] .brand-text p { letter-spacing: 0; }
 
 /* ---------- buttons ----------
    The site has two buttons and this is both of them: a flat gold pill with a
@@ -298,8 +273,10 @@ body { overflow: hidden; }
 .editor-scene a-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
 .editor-bar {
   position: absolute; top: 0; left: 0; right: 0;
+  z-index: 20;
+  display: flex; align-items: center; gap: 10px;
   background: linear-gradient(180deg, rgba(0,0,0,.82), rgba(0,0,0,.35) 70%, rgba(0,0,0,0));
-  padding-bottom: 16px;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) var(--pad) 16px;
 }
 .editor-title { flex: 1; min-width: 0; text-align: center; }
 .editor-title span { display: block; }
@@ -443,7 +420,9 @@ body { overflow: hidden; }
 /* ---------- viewer ---------- */
 .viewer { background: var(--bg); }
 .viewer a-scene { position: absolute; inset: 0; width: 100%; height: 100%; }
-.viewer .bar { position: absolute; top: 0; left: 0; right: 0; }
+/* the client's brand replaces the room name under the tour title once the
+   tour carries one: one sub line, never two */
+#v-brand:not([hidden]) ~ #v-room-name { display: none; }
 .vr-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--on-gold); box-shadow: 0 0 0 3px rgba(23,19,11,.25); }
 #v-vr.off { border: 1px solid var(--line); color: var(--muted); background: transparent; box-shadow: none; }
 #v-vr.off .vr-dot { background: var(--muted); box-shadow: none; }
@@ -555,11 +534,10 @@ body { overflow: hidden; }
 
 /* ---------------- pages: sign in, dashboard, admin ---------------- */
 body.page { background: var(--bg); color: var(--text); min-height: 100vh; }
-.page-bar { position: sticky; top: 0; z-index: 5; }
 .page-main { padding: 18px var(--pad) calc(32px + env(safe-area-inset-bottom)); max-width: 880px; margin: 0 auto; }
 .page-main.narrow { max-width: 430px; padding-top: 40px; }
 .page-brand { margin-bottom: 24px; }
-.bar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; flex: none; }
+.page-brand .lang-toggle { margin-inline-start: auto; }
 .card { background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 18px; }
 .card h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; line-height: 1.16; margin: 0 0 8px; }
 .tabs { display: flex; gap: 8px; margin-bottom: 18px; }
@@ -588,31 +566,17 @@ body.page { background: var(--bg); color: var(--text); min-height: 100vh; }
 .admin-tour .hint { color: var(--muted); }
 .logo-preview { margin: 10px 0 14px; }
 .logo-preview img { max-height: 56px; max-width: 190px; display: block; border-radius: 12px; background: var(--on-photo); padding: 6px; }
-.brand-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .hint.err { color: var(--danger); }
-.viewer-brand { font-family: var(--font-label); font-size: var(--label-size); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin: 3px 0 0; }
 .intro-company { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 0 0 12px; }
 .intro-company img { max-height: 26px; max-width: 120px; object-fit: contain; }
 
-/* ---------------- language toggle + RTL ----------------
-   One pill, the way the site has it: it shows the language you would move to,
-   set in the Latin face, letterspaced, on a hairline. */
-.lang-toggle { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: transparent; }
-.lang-btn {
-  border: 0; background: transparent; color: var(--text);
-  font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; letter-spacing: .06em;
-  padding: 0 12px; min-width: 44px; min-height: 40px; cursor: pointer;
-  transition: color var(--dur-2), border-color var(--dur-2);
-}
-.lang-btn:hover { color: var(--gold); }
-.lang-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-/* the pill names the other language, so the one you are in is not shown */
-.lang-btn.on { display: none; }
+/* ---------------- RTL ----------------
+   The language pill is the shared header's; only the page's own right-to-left
+   work lives here. */
 [dir="rtl"] .arrow { display: inline-block; transform: scaleX(-1); }
 [dir="rtl"] body, [lang="ar"] body { font-family: var(--font-ar); }
 [dir="rtl"] .map-node, [dir="rtl"] .room-chip, [dir="rtl"] .edge-hint, [dir="rtl"] .btn { font-family: var(--font-ar); }
-[dir="rtl"] .brand, [dir="rtl"] .brand-text, [dir="rtl"] .room-meta, [dir="rtl"] .tour-main, [dir="rtl"] .admin-main { text-align: right; }
-[dir="rtl"] .brand-text h1, [dir="rtl"] .brand-text p { text-align: right; }
+[dir="rtl"] .room-meta, [dir="rtl"] .tour-main, [dir="rtl"] .admin-main { text-align: right; }
 [dir="rtl"] .room-card, [dir="rtl"] .tour-row, [dir="rtl"] .admin-row { text-align: right; }
 [dir="rtl"] .row-actions { justify-content: flex-start; }
 [dir="rtl"] .linkbox input, [dir="rtl"] #pub-link, [dir="rtl"] input[type="email"], [dir="rtl"] #co-input-slug { direction: ltr; text-align: left; }
@@ -629,52 +593,11 @@ body.page { background: var(--bg); color: var(--text); min-height: 100vh; }
 
 .tab:disabled { opacity: 1; color: var(--dim); border-color: var(--line); background: transparent; }
 
-/* ---------- theme button: the site's round icon button ---------- */
-.theme-btn {
-  appearance: none; flex: none; cursor: pointer;
-  width: 38px; height: 38px; border-radius: 999px;
-  border: 1px solid var(--line); background: transparent; color: var(--text);
-  display: grid; place-items: center;
-  transition: border-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
-}
-.theme-btn:hover { border-color: var(--gold); color: var(--gold); }
-.theme-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.theme-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-html[data-theme="dark"] .theme-moon, html[data-theme="light"] .theme-sun { display: none; }
-html[data-theme="dark"] .theme-sun, html[data-theme="light"] .theme-moon { display: block; }
-
-/* ---------- small screens: one line of brand, controls that fit ---------- */
-.bar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
-.brand-text h1 { display: block; }
-
-@media (max-width: 430px) {
-  .bar { padding-inline: 14px; gap: 8px; }
-  /* a page bar holds four controls next to the company name; the name keeps
-     its row and the controls take the one under it, the way they already did */
-  .page-bar { flex-wrap: wrap; row-gap: 10px; }
-  .page-bar > .brand { flex: 1 0 100%; }
-  .page-bar .bar-actions { flex: 1 0 100%; }
-  .brand { gap: 9px; }
-  .brand-mark { width: 32px; height: 32px; font-size: 9px; }
-  .brand-text h1 { font-size: 14.5px; }
-  .brand-text p { display: none; }
-  .bar-actions { gap: 6px; }
-  .bar-actions .btn.sm { min-height: 34px; padding: 0 11px; font-size: 12px; }
-  .theme-btn { width: 34px; height: 34px; }
-  .theme-btn svg { width: 15px; height: 15px; }
-  .lang-btn { min-width: 40px; min-height: 34px; padding: 0 9px; font-size: 11.5px; }
-}
-
-@media (max-width: 360px) {
-  /* at the smallest widths the badge gives way so the name fits */
-  .brand-mark { display: none; }
-  .brand-text h1 { font-size: 13.5px; }
-}
 /* Below 430 the help button becomes its own glyph so the brand name keeps its
    room; the modal behind it is unchanged. */
 @media (max-width: 430px) {
   #btn-help {
-    width: 34px; min-width: 34px; min-height: 34px; padding: 0; font-size: 0;
+    width: 36px; min-width: 36px; min-height: 36px; height: 36px; padding: 0; font-size: 0;
   }
   #btn-help::after { content: "?"; font-size: 14px; font-weight: 600; font-family: var(--font-ui); }
 }
