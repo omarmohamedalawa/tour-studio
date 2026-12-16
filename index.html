@@ -8,26 +8,27 @@
 <link rel="stylesheet" href="assets/site-tokens.css?v=2" />
 <link rel="stylesheet" href="assets/style.css?v=20" />
 <link rel="stylesheet" href="assets/flow.css?v=1" />
+<link rel="stylesheet" href="../ows-tour-site/site-header.css?v=1" />
 </head>
 <body>
 
 <!-- ============================== STUDIO ============================== -->
 <div id="studio" class="app" hidden>
 
-  <header class="bar">
-    <div class="brand">
-      <div class="brand-mark">360</div>
-      <div class="brand-text">
-        <h1 data-t="app.name">Tour Studio</h1>
-        <p data-t="app.tagline">Turn renders into a walkthrough link</p>
+  <header class="hdr">
+    <div class="hdr__brand brand">
+      <div class="hdr__mark brand-mark">360</div>
+      <div class="hdr__id brand-text">
+        <h1 class="hdr__name" data-t="app.name">Tour Studio</h1>
+        <p class="hdr__sub" data-t="app.tagline">Turn renders into a walkthrough link</p>
       </div>
     </div>
-    <div class="bar-actions">
-      <button class="theme-btn" type="button" data-theme-toggle aria-pressed="false" aria-label="Light mode">
-        <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
-        <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></svg>
+    <div class="hdr__end">
+      <button class="hdr__ico" type="button" data-theme-toggle aria-pressed="false" aria-label="Light mode">
+        <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></svg>
       </button>
-      <div class="lang-toggle" data-lang-toggle></div>
+      <div class="hdr__lang" data-lang-toggle></div>
       <a class="btn ghost sm" id="btn-dash" href="dashboard.html" data-t="c.mytours">My tours</a>
       <button id="btn-help" class="btn ghost sm" type="button" data-t="c.help">Help</button>
     </div>
@@ -64,6 +65,8 @@
 
     <footer class="foot">
       <p data-t="st.foot">Free hosting, no account for whoever opens the link.</p>
+    
+      <nav class="foot-legal" style="display:flex;gap:16px;justify-content:center;margin:10px 0 0;font-size:13px"><a href="privacy.html" style="color:var(--gold);text-decoration:none">Privacy · الخصوصية</a><a href="terms.html" style="color:var(--gold);text-decoration:none">Terms · الشروط</a></nav>
     </footer>
   </main>
 
@@ -230,20 +233,22 @@
               line="color: #e2c178; opacity: 0.85"></a-entity>
   </a-scene>
 
-  <header class="bar">
-    <div class="brand">
-      <div class="brand-mark">360</div>
-      <div class="brand-text">
-        <h1 id="v-title">Walkthrough</h1>
-        <p id="v-room-name" data-t="v.loading">Loading</p>
-        <p id="v-brand" class="viewer-brand" hidden></p>
+  <header class="hdr hdr--over" id="v-hdr">
+    <div class="hdr__brand brand">
+      <div class="hdr__mark brand-mark">360</div>
+      <div class="hdr__id brand-text">
+        <h1 class="hdr__name" id="v-title">Walkthrough</h1>
+        <p class="hdr__sub" id="v-brand" hidden></p>
+        <p class="hdr__sub" id="v-room-name" data-t="v.loading">Loading</p>
       </div>
     </div>
-    <button id="v-map-btn" class="btn ghost map-btn" type="button" data-t="v.map">Map</button>
-    <button id="v-vr" class="btn gold" type="button">
-      <span class="vr-dot" aria-hidden="true"></span>
-      <span id="v-vr-label" data-t="v.enter_vr">Enter VR</span>
-    </button>
+    <div class="hdr__end">
+      <button id="v-map-btn" class="btn ghost sm map-btn" type="button" data-t="v.map">Map</button>
+      <button id="v-vr" class="btn gold sm" type="button">
+        <span class="vr-dot" aria-hidden="true"></span>
+        <span id="v-vr-label" data-t="v.enter_vr">Enter VR</span>
+      </button>
+    </div>
   </header>
 
   <nav id="v-strip" class="room-strip" aria-label="Rooms" data-t-aria="st.rooms"></nav>
@@ -287,12 +292,12 @@
 <script src="assets/config.js?v=3"></script>
 <script src="assets/util.js?v=7"></script>
 <script src="assets/theme.js?v=1"></script>
-<script src="assets/i18n.js?v=19"></script>
+<script src="assets/i18n.js?v=18"></script>
 <script src="assets/labels.js?v=3"></script>
 <script src="assets/auth.js?v=13"></script>
 <script src="assets/store.js?v=12"></script>
 <script src="assets/draft.js?v=3"></script>
-<script src="assets/studio.js?v=16"></script>
+<script src="assets/studio.js?v=15"></script>
 <script src="assets/viewer.js?v=16"></script>
 </body>
 </html>
