@@ -18,26 +18,6 @@ body.acctpage {
   transition: background var(--d3) var(--ease-out), color var(--d3) var(--ease-out);
 }
 
-/* ---------- header: the site's bar, held in place ----------
-   It keeps the site's brand mark, icon button and language pill, but not the
-   .top class itself: the site's fixed bar carries its own ground rule that is
-   not theme-aware yet, and this header must sit on this page's ground. */
-.acct-top {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px var(--pad);
-  border-bottom: 1px solid var(--line-2);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(16px) saturate(130%);
-  color: var(--text);
-}
-.acct-top .top__brand { font-size: 15px; }
-.acct-top .top__end { margin-inline-start: auto; }
-
 /* ---------- the form ---------- */
 .acct-main {
   flex: 1;
