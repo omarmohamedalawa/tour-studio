@@ -552,20 +552,6 @@
   "c.choose_file": "اختار اللوجو",
   "c.no_file": "مفيش ملف مختار"
 });
-
-  /* the first-run path: name the room, then tap the doorways */
-  Object.assign(DICT.en, {
-    "ed.name_label": "Room name",
-    "hs.pick_title": "Where does this door lead?",
-    "hs.pick_more": "Label and details",
-    "t.guided": "Type the room's name, then tap a doorway in the photo."
-  });
-  Object.assign(DICT.ar, {
-    "ed.name_label": "اسم الأوضة",
-    "hs.pick_title": "الباب ده يوصل فين؟",
-    "hs.pick_more": "علامة وتفاصيل",
-    "t.guided": "اكتب اسم الأوضة، وبعدين اضغط على الباب في الصورة."
-  });
   Object.assign(DICT.en, {
   "invite.doc": "Accept your invitation | Tour Studio",
   "invite.heading": "Accept your invitation",
@@ -664,7 +650,7 @@
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'lang-btn' + (code === lang ? ' on' : '');
-        b.textContent = code === 'en' ? 'EN' : 'ع';
+        b.textContent = code === 'en' ? 'EN' : 'AR';
         b.dataset.language = code;
         b.lang = code;
         b.setAttribute('aria-pressed', code === lang ? 'true' : 'false');
