@@ -886,7 +886,12 @@
   function runPublishNow(company, id) {
     showPublishModal();
 
-    var title = (TS.$('#tour-title').value || '').trim() || TS.t('pub.default_title');
+    /* The default title is generated at publish time, in the language the
+       studio is in right then, and is never written back into the title field:
+       a tour the owner left untitled stays untitled on this device, so the next
+       publish names it in the language it is published from. */
+    var typedTitle = (TS.$('#tour-title').value || '').trim();
+    var title = typedTitle || TS.t('pub.default_title');
     var data = { title: title, rooms: [], hotspots: {} };
     var total = state.rooms.length;
 
@@ -922,7 +927,7 @@
       });
     }).then(function () {
       state.id = id;
-      state.title = title;
+      state.title = typedTitle;
       var storeParam = new URLSearchParams(location.search).get('store');
       var link = location.origin + location.pathname + '?c=' + encodeURIComponent(company.slug) + '&t=' + id + (storeParam ? '&store=' + encodeURIComponent(storeParam) : '');
       state.publishedUrl = link;
