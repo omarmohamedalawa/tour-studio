@@ -11,7 +11,7 @@
      going: the tour they opened, if the dashboard sent them to one. */
   function toSignIn() {
     var edit = params.get('edit');
-    var next = 'index.html' + (edit ? '?edit=' + encodeURIComponent(edit) : '');
+    var next = 'index.html' + (edit ? '?edit=' + encodeURIComponent(edit) : '') + (location.hash || '');
     location.replace('login.html?next=' + encodeURIComponent(next));
   }
 
@@ -22,6 +22,192 @@
   var saveTimer = null;
   /* the guided first run opens once, on the upload that makes a tour possible */
   var guidedOpened = false;
+  /* a #slug in the link he arrived on, opened once the tour has loaded */
+  var deepSlug = '';
+
+  /* -------------------------------------------------------------- history */
+
+  /* Every step he can take inside the studio is a history entry of its own, so
+     the phone's back gesture walks the studio one step at a time, and only from
+     the room list does it leave. The room he is in is the URL's #slug, so a link
+     to a room opens that room, and a reload puts him back in it. */
+
+  var nav = { ready: false, applying: false, depth: 0, leaving: false };
+  var publishing = false;
+  var afterPop = null;
+
+  function sheetOpen() {
+    if (!TS.$('#hs-pick').hidden) return 'pick';
+    if (!TS.$('#hs-sheet').hidden) return 'details';
+    if (!TS.$('#hs-list').hidden) return 'list';
+    if (!TS.$('#hs-next').hidden) return 'next';
+    return null;
+  }
+
+  function modalOpen() {
+    if (!TS.$('#start-modal').hidden) return 'start';
+    if (!TS.$('#help-modal').hidden) return 'help';
+    if (!TS.$('#publish-modal').hidden) return 'publish';
+    return null;
+  }
+
+  /* the step on screen right now, in the shape the history carries */
+  function curState() {
+    return {
+      i: nav.depth,
+      room: ed.room ? ed.room.id : null,
+      sheet: sheetOpen(),
+      modal: modalOpen(),
+      wiz: !!wiz.active,
+      seen: Object.keys(wiz.visited)
+    };
+  }
+
+  function urlFor(st) {
+    var base = location.pathname + location.search;
+    var room = st && st.room ? roomById(st.room) : null;
+    return room ? base + '#' + room.slug : base;
+  }
+
+  function pushStep(st) {
+    if (!nav.ready) return;
+    st.i = nav.depth + 1;
+    nav.depth = st.i;
+    try { history.pushState(st, '', urlFor(st)); } catch (e) {}
+  }
+
+  function replaceStep(st) {
+    if (!nav.ready) return;
+    st.i = nav.depth;
+    try { history.replaceState(st, '', urlFor(st)); } catch (e) {}
+  }
+
+  /* one step back, exactly as the phone's own gesture does it */
+  function back() {
+    if (!nav.ready) return;
+    history.back();
+  }
+
+  /* all the way back to the room list, however deep he is, then maybe run
+     something once it is on screen */
+  function goList(then) {
+    if (!nav.ready) { if (then) then(); return; }
+    if (nav.leaving) return;
+    var steps = nav.depth;
+    if (steps <= 0) {
+      applyState({ room: null });
+      replaceStep(curState());
+      if (then) then();
+      return;
+    }
+    nav.leaving = true;
+    afterPop = then || null;
+    history.go(-steps);
+    /* if the browser never answers, put the list up anyway rather than leave
+       him stuck in a room with a dead button */
+    setTimeout(function () {
+      if (!ed.room) return;
+      nav.leaving = false;
+      var later = afterPop;
+      afterPop = null;
+      applyState({ room: null });
+      replaceStep(curState());
+      if (later) later();
+    }, 900);
+  }
+
+  /* -------------------------------------------------- what a back must keep */
+
+  /* Leaving a step must not throw away what he just typed. A room name typed
+     into the field is kept, not dropped. A label typed onto a doorway that does
+     not exist yet is his to keep or throw away, so he is asked. */
+  function leaveOk() {
+    if (publishing) {
+      TS.toast(TS.t('t.publishing_wait'));
+      return false;
+    }
+    var el = nameField();
+    if (el && ed.room && el.value.trim() && el.value.trim() !== ed.room.name) commitName();
+    if (!TS.$('#hs-sheet').hidden && ed.pending && !ed.editing) {
+      var typed = TS.$('#hs-label').value.trim();
+      var target = roomById(TS.$('#hs-target').value);
+      var auto = target ? target.name : '';
+      if (typed && typed !== auto && !window.confirm(TS.t('t.label_discard'))) return false;
+    }
+    return true;
+  }
+
+  /* put the studio on the step a history entry describes, without touching
+     history itself */
+  function applyState(st) {
+    st = st || { room: null };
+    nav.applying = true;
+    try {
+      wiz.active = !!st.wiz;
+      wiz.visited = {};
+      (st.seen || []).forEach(function (id) { wiz.visited[id] = true; });
+
+      var room = st.room ? roomById(st.room) : null;
+      if (room) {
+        if (ed.room !== room) showRoom(room, { restore: true });
+        else refreshEditorHeader();
+      } else if (ed.room) {
+        closeEditorQuiet();
+      }
+
+      TS.$('#hs-sheet').hidden = true;
+      TS.$('#hs-list').hidden = true;
+      TS.$('#hs-pick').hidden = true;
+      TS.$('#hs-next').hidden = true;
+      if (!st.sheet) {
+        ed.pending = null;
+        ed.editing = null;
+        renderMarkers();
+      } else if (st.sheet === 'pick') {
+        openPickSheet(ed.pending);
+      } else if (st.sheet === 'details') {
+        openHotspotSheet(ed.editing, ed.pending);
+      } else if (st.sheet === 'list') {
+        renderHotspotList();
+        TS.$('#hs-list').hidden = false;
+      } else if (st.sheet === 'next') {
+        TS.$('#hs-next').hidden = false;
+        renderMarkers();
+      }
+
+      TS.$('#start-modal').hidden = st.modal !== 'start';
+      TS.$('#help-modal').hidden = st.modal !== 'help';
+      TS.$('#publish-modal').hidden = st.modal !== 'publish';
+      if (st.modal === 'start') fillStartPicker();
+    } finally {
+      nav.applying = false;
+    }
+  }
+
+  function onPop(e) {
+    if (!nav.ready) return;
+    var next = e.state || { room: null };
+    nav.depth = typeof next.i === 'number' ? next.i : 0;
+    nav.leaving = false;
+    if (!nav.applying && !leaveOk()) {
+      /* he said keep it: put the step back under him */
+      var keep = curState();
+      keep.i = nav.depth + 1;
+      nav.depth = keep.i;
+      try { history.pushState(keep, '', urlFor(keep)); } catch (err) {}
+      return;
+    }
+    applyState(next);
+    var then = afterPop;
+    afterPop = null;
+    if (then) then();
+  }
+
+  function startHistory() {
+    nav.ready = true;
+    nav.depth = 0;
+    try { history.replaceState({ i: 0, room: null }, '', location.pathname + location.search); } catch (e) {}
+  }
 
   /* ---------------------------------------------------------------- draft */
 
@@ -304,11 +490,7 @@
 
   var wiz = { active: false, startId: null, visited: {} };
 
-  function openStartPicker() {
-    if (state.rooms.length < 2) {
-      TS.toast(TS.t('t.add_two'));
-      return;
-    }
+  function fillStartPicker() {
     var list = TS.$('#start-rooms');
     list.innerHTML = '';
     state.rooms.forEach(function (room) {
@@ -320,21 +502,30 @@
       ]);
       b.addEventListener('click', function () {
         TS.$('#start-modal').hidden = true;
-        beginWizard(room.id);
+        beginWizard(room.id, true);
       });
       list.appendChild(b);
     });
-    TS.$('#start-modal').hidden = false;
   }
 
-  function beginWizard(startId) {
+  function openStartPicker() {
+    if (state.rooms.length < 2) {
+      TS.toast(TS.t('t.add_two'));
+      return;
+    }
+    fillStartPicker();
+    TS.$('#start-modal').hidden = false;
+    pushStep(curState());
+  }
+
+  function beginWizard(startId, replace) {
     wiz.active = true;
     wiz.startId = startId;
     wiz.visited = {};
     wiz.visited[startId] = true;
     var room = roomById(startId);
     if (!room) return;
-    openEditor(room, { wizard: true });
+    openEditor(room, { wizard: true, replace: !!replace });
   }
 
   function nextRoomId() {
@@ -379,22 +570,23 @@
     var room = roomById(roomId);
     if (!room) { wizardFinish(); return; }
     TS.$('#hs-next').hidden = true;
-    openEditor(room, { wizard: true });
+    /* the next room takes the place of the sheet that sent him there, so back
+       from it is the room he came from, not the sheet again */
+    openEditor(room, { wizard: true, replace: true });
   }
 
   function wizardFinish() {
     TS.$('#hs-next').hidden = true;
-    closeEditor();
-    publish();
+    goList(function () { publish(); });
   }
 
   /* ---------------------------------------------------------------- editor */
 
   var ed = { room: null, scene: null, ready: false, pending: null, editing: null, down: null };
 
-  function openEditor(room, opts) {
+  /* the DOM side of being in a room */
+  function showRoom(room, opts) {
     opts = opts || {};
-    if (!opts.wizard) wiz.active = false;
     ed.room = room;
     ed.pending = null;
     ed.editing = null;
@@ -403,7 +595,7 @@
     closeSheets();
     /* focus while the tap that opened this room is still fresh, so a phone
        opens its keyboard; the scene's own callback below covers the rest */
-    if (room.auto) focusName(true);
+    if (room.auto && !opts.restore) focusName(true);
     TS.$('#editor-hint').textContent = wiz.active
       ? TS.t('ed.hint_wizard')
       : (room.hotspots.length ? TS.t('ed.hint_more') : TS.t('ed.hint'));
@@ -416,7 +608,7 @@
       renderMarkers();
       /* a room still carrying its file name opens with the name ready to type
          over: focus and select, so one keystroke replaces it */
-      if (room.auto) focusName(true);
+      if (room.auto && !opts.restore) focusName(true);
     }).catch(function (err) {
       TS.toast(TS.t('t.viewer_failed'));
       TS.$('#editor').hidden = true;
@@ -498,7 +690,12 @@
     TS.$('#editor-room-name').textContent = ed.room.name;
   }
 
-  function closeEditor() {
+  /* the room list is the top of the studio: from anywhere inside it, this walks
+     all the way back there */
+  function closeEditor() { goList(); }
+
+  /* leaving a room on screen, without touching history */
+  function closeEditorQuiet() {
     TS.$('#editor').hidden = true;
     TS.$('#hs-next').hidden = true;
     wiz.active = false;
@@ -506,6 +703,16 @@
     ed.room = null;
     renderRooms();
     updatePublishState();
+  }
+
+  /* going into a room is a step, so the back gesture returns to where he came
+     from instead of out of the studio */
+  function openEditor(room, opts) {
+    opts = opts || {};
+    wiz.active = !!opts.wizard;
+    showRoom(room);
+    if (opts.replace) replaceStep(curState());
+    else pushStep(curState());
   }
 
   function closeSheets() {
@@ -531,6 +738,7 @@
     var hit = pointToYawPitch(e.clientX, e.clientY);
     if (!hit) return;
     openPickSheet(hit);
+    pushStep(curState());
   }
 
   function pointToYawPitch(clientX, clientY) {
@@ -557,6 +765,7 @@
   function openHotspotSheet(existing, hit) {
     var room = ed.room;
     if (!room) return;
+    if (!existing && !hit) return;
     if (!existing && state.rooms.length < 2) {
       TS.toast(TS.t('t.add_another'));
       return;
@@ -606,6 +815,8 @@
   function openPickSheet(hit) {
     var room = ed.room;
     if (!room) return;
+    if (!hit) hit = ed.pending;
+    if (!hit) return;
     if (state.rooms.length < 2) {
       TS.toast(TS.t('t.add_another'));
       return;
@@ -666,9 +877,11 @@
     if (wiz.active) {
       renderMarkers();
       showNextSheet(toId);
+      replaceStep(curState());
     } else {
       closeSheets();
       TS.toast(TS.t('t.doorway_saved'));
+      back();
     }
   }
 
@@ -704,9 +917,11 @@
     if (wiz.active && !wasEditing) {
       renderMarkers();
       showNextSheet(to);
+      replaceStep(curState());
     } else {
       closeSheets();
       TS.toast(TS.t('t.doorway_saved'));
+      back();
     }
   }
 
@@ -720,6 +935,7 @@
     persist();
     updatePublishState();
     TS.toast(TS.t('t.doorway_deleted'));
+    back();
   }
 
   function setEntryView() {
@@ -757,6 +973,7 @@
       btn.addEventListener('click', function (e) {
         e.stopPropagation();
         openHotspotSheet(hs, null);
+        pushStep(curState());
       });
       hs._el = btn;
       layer.appendChild(btn);
@@ -825,6 +1042,8 @@
     TS.$('#pub-done').hidden = true;
     TS.$('#pub-error').hidden = false;
     TS.$('#pub-error-text').textContent = message;
+    publishing = false;
+    if (!(history.state && history.state.modal === 'publish')) pushStep(curState());
   }
 
   function tourWarnings() {
@@ -885,6 +1104,8 @@
 
   function runPublishNow(company, id) {
     showPublishModal();
+    publishing = true;
+    if (!(history.state && history.state.modal === 'publish')) pushStep(curState());
 
     /* The default title is generated at publish time, in the language the
        studio is in right then, and is never written back into the title field:
@@ -928,6 +1149,7 @@
     }).then(function () {
       state.id = id;
       state.title = typedTitle;
+      publishing = false;
       var storeParam = new URLSearchParams(location.search).get('store');
       var link = location.origin + location.pathname + '?c=' + encodeURIComponent(company.slug) + '&t=' + id + (storeParam ? '&store=' + encodeURIComponent(storeParam) : '');
       state.publishedUrl = link;
@@ -987,6 +1209,11 @@
         });
         renderRooms();
         updatePublishState();
+        /* a link that names a room opens that room, one step in from the list */
+        if (deepSlug) {
+          var target = state.rooms.filter(function (r) { return r.slug === deepSlug; })[0];
+          if (target) openEditor(target);
+        }
         TS.toast(TS.t('t.editing'));
       });
     }).catch(function (e) { TS.toast(TS.userError(e)); });
@@ -1028,11 +1255,14 @@
       }
     });
     var editId = params.get('edit');
+    deepSlug = decodeURIComponent(String(location.hash || '').replace(/^#/, ''));
+    window.addEventListener('popstate', onPop);
     /* The studio stays hidden until the session is confirmed, so an expired or
        revoked session never puts the editor on screen. */
     TS.auth.ensure().then(function (s) {
       if (!s) { toSignIn(); return; }
       studio.hidden = false;
+      startHistory();
       if (editId) loadForEdit(editId);
     });
     paintCompany();
@@ -1102,23 +1332,23 @@
 
     TS.$('#btn-publish').addEventListener('click', publish);
     TS.$('#pub-copy').addEventListener('click', copyLink);
-    TS.$('#pub-close').addEventListener('click', function () { TS.$('#publish-modal').hidden = true; });
+    TS.$('#pub-close').addEventListener('click', back);
     TS.$('#pub-retry').addEventListener('click', publish);
-    TS.$('#pub-error-close').addEventListener('click', function () { TS.$('#publish-modal').hidden = true; });
+    TS.$('#pub-error-close').addEventListener('click', back);
 
     TS.$('#btn-editor-back').addEventListener('click', closeEditor);
     TS.$('#btn-editor-doorways').addEventListener('click', function () {
       if (!ed.room) return;
-      var open = !TS.$('#hs-list').hidden;
+      if (!TS.$('#hs-list').hidden) { back(); return; }
       closeSheets();
-      if (open) return;
       renderHotspotList();
       TS.$('#hs-list').hidden = false;
+      pushStep(curState());
     });
-    TS.$('#hs-cancel').addEventListener('click', closeSheets);
+    TS.$('#hs-cancel').addEventListener('click', back);
     TS.$('#hs-save').addEventListener('click', saveHotspot);
     TS.$('#hs-delete').addEventListener('click', deleteHotspot);
-    TS.$('#hs-list-close').addEventListener('click', closeSheets);
+    TS.$('#hs-list-close').addEventListener('click', back);
     TS.$('#hs-setview').addEventListener('click', setEntryView);
 
     var nameEl = TS.$('#editor-name-input');
@@ -1131,12 +1361,17 @@
       nameEl.blur();
     });
 
-    TS.$('#hs-pick-cancel').addEventListener('click', closeSheets);
+    TS.$('#hs-pick-cancel').addEventListener('click', back);
     TS.$('#hs-pick-more').addEventListener('click', function () {
       var hit = ed.pending;
       TS.$('#hs-pick').hidden = true;
-      if (hit) openHotspotSheet(null, hit);
-      else closeSheets();
+      if (hit) {
+        openHotspotSheet(null, hit);
+        replaceStep(curState());
+      } else {
+        closeSheets();
+        back();
+      }
     });
 
     TS.$('#hs-target').addEventListener('change', function (e) {
@@ -1147,17 +1382,21 @@
       if (!current || prevNames.indexOf(current) !== -1) label.value = t ? t.name : '';
     });
 
-    TS.$('#btn-help').addEventListener('click', function () { TS.$('#help-modal').hidden = false; });
-    TS.$('#help-close').addEventListener('click', function () { TS.$('#help-modal').hidden = true; });
+    TS.$('#btn-help').addEventListener('click', function () {
+      TS.$('#help-modal').hidden = false;
+      pushStep(curState());
+    });
+    TS.$('#help-close').addEventListener('click', back);
 
     TS.$('#btn-link').addEventListener('click', openStartPicker);
-    TS.$('#start-cancel').addEventListener('click', function () { TS.$('#start-modal').hidden = true; });
+    TS.$('#start-cancel').addEventListener('click', back);
 
     TS.$('#hs-next-more').addEventListener('click', function () {
       TS.$('#hs-next').hidden = true;
       ed.pending = null;
       renderMarkers();
       TS.$('#editor-hint').textContent = TS.t('ed.hint_next');
+      back();
     });
     TS.$('#hs-next-room').addEventListener('click', function () { wizardGoToRoom(nextRoomId()); });
     TS.$('#hs-next-skip').addEventListener('click', function () { wizardGoToRoom(firstUnvisitedId()); });
@@ -1182,7 +1421,10 @@
         ])
       ]);
       var edit = TS.el('button', { class: 'btn ghost sm', type: 'button', text: TS.t('c.edit') });
-      edit.addEventListener('click', function () { openHotspotSheet(hs, null); });
+      edit.addEventListener('click', function () {
+        openHotspotSheet(hs, null);
+        replaceStep(curState());
+      });
       var del = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': TS.t('hs.del_to', { room: hs.label }) });
       del.addEventListener('click', function () {
         ed.editing = hs;
