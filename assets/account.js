@@ -65,7 +65,9 @@
   /* ------------------------------------------------------- language */
   /* The site hands the studio ts.lang when its account button is used, so that
      wins; owstour-lang covers a visitor who only ever changed it on the site. */
-  var saved = read('ts.lang') || read(LKEY);
+  /* the site is the outer shell, so its key wins when both exist; the studio's
+     own switch writes both, so they agree after any change made here */
+  var saved = read(LKEY) || read('ts.lang');
   if (saved === 'ar' || saved === 'en') TS.i18n.set(saved, { silent: true });
   paintStrings();   /* the wording follows the language just adopted */
 
