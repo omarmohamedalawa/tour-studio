@@ -166,11 +166,22 @@
         .then(function (rows) { return (rows && rows[0]) || null; });
     },
 
+    /* A plain insert, not an upsert: the upsert form asks PostgREST for table
+       level UPDATE on companies, and the role is only granted the columns a
+       company owns, so it is refused. If the row is already there, finish the
+       setup as an update instead. */
     saveCompany: function (row) {
       return rest('companies', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', Prefer: 'resolution=merge-duplicates,return=representation' },
+        headers: { 'content-type': 'application/json', Prefer: 'return=representation' },
         body: [row]
+      }).then(function (res) {
+        if (res.status !== 409) return res;
+        return rest('companies?id=eq.' + encodeURIComponent(row.id), {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json', Prefer: 'return=representation' },
+          body: row
+        });
       }).then(function (res) { return json(res, TS.t('err.company_save')); }).then(function (rows) { return rows && rows[0]; });
     },
 
