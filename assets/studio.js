@@ -18,7 +18,7 @@
   TS.auth.adoptHash();
   if (!TS.auth.signedIn()) { toSignIn(); return; }
 
-  var state = { id: null, title: '', publishedUrl: '', rooms: [] };
+  var state = { id: null, title: '', publishedUrl: '', rooms: [], start: null };
   var saveTimer = null;
   /* the guided first run opens once, on the upload that makes a tour possible */
   var guidedOpened = false;
@@ -216,6 +216,7 @@
       id: state.id,
       title: state.title,
       publishedUrl: state.publishedUrl,
+      start: state.start,
       rooms: state.rooms.map(function (r) {
         return { id: r.id, name: r.name, slug: r.slug, view: r.view || 0, w: r.w, h: r.h, hotspots: r.hotspots };
       })
@@ -449,6 +450,7 @@
 
   function removeRoom(room) {
     state.rooms = state.rooms.filter(function (r) { return r.id !== room.id; });
+    if (state.start === room.id) state.start = null;
     // drop doorways that pointed at it
     state.rooms.forEach(function (r) {
       r.hotspots = r.hotspots.filter(function (h) { return h.to !== room.id; });
@@ -490,32 +492,82 @@
 
   var wiz = { active: false, startId: null, visited: {} };
 
+  /* The same picker does two jobs: it starts the linking wizard, and it asks
+     which room the visitor lands in before the tour is published. */
+  var pick = { mode: 'link', then: null, chosen: null };
+
+  function markStartChoice(list, chosenId) {
+    [].forEach.call(list.children, function (c) {
+      var on = c.getAttribute('data-room') === chosenId;
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+      c.style.borderColor = on ? 'var(--gold)' : '';
+      c.style.boxShadow = on ? '0 0 0 2px rgba(201, 162, 39, 0.35)' : '';
+    });
+  }
+
   function fillStartPicker() {
     var list = TS.$('#start-rooms');
     list.innerHTML = '';
+    if (!pick.chosen) pick.chosen = (state.start && roomById(state.start)) ? state.start : (state.rooms[0] && state.rooms[0].id) || null;
     state.rooms.forEach(function (room) {
       var thumb = TS.el('span', { class: 'start-thumb' });
       if (room.url) TS.thumb(thumb, room.url);
-      var b = TS.el('button', { class: 'start-room', type: 'button' }, [
+      var b = TS.el('button', { class: 'start-room', type: 'button', 'data-room': room.id, 'aria-pressed': 'false' }, [
         thumb,
         TS.el('span', { class: 'start-name', text: room.name })
       ]);
       b.addEventListener('click', function () {
+        if (pick.mode === 'confirm') {
+          pick.chosen = room.id;
+          markStartChoice(list, room.id);
+          TS.$('#start-go').disabled = false;
+          return;
+        }
+        state.start = room.id;
         TS.$('#start-modal').hidden = true;
         beginWizard(room.id, true);
       });
       list.appendChild(b);
     });
+    markStartChoice(list, pick.mode === 'confirm' ? pick.chosen : null);
   }
 
-  function openStartPicker() {
+  function openStartPicker(mode, then) {
+    if (mode === 'confirm') {
+      /* one room is its own start; nothing to ask */
+      if (state.rooms.length < 2) {
+        state.start = state.rooms[0] ? state.rooms[0].id : null;
+        if (then) then();
+        return;
+      }
+      pick.mode = 'confirm';
+      pick.then = then || null;
+      pick.chosen = (state.start && roomById(state.start)) ? state.start : state.rooms[0].id;
+      fillStartPicker();
+      TS.$('#start-go').hidden = false;
+      TS.$('#start-go').disabled = !pick.chosen;
+      TS.$('#start-modal').hidden = false;
+      pushStep(curState());
+      return;
+    }
     if (state.rooms.length < 2) {
       TS.toast(TS.t('t.add_two'));
       return;
     }
+    pick.mode = 'link';
+    pick.then = null;
+    pick.chosen = (state.start && roomById(state.start)) ? state.start : null;
     fillStartPicker();
+    TS.$('#start-go').hidden = true;
     TS.$('#start-modal').hidden = false;
     pushStep(curState());
+  }
+
+  /* Publishing asks for the landing room when it is still unknown, so every
+     published tour records one. */
+  function confirmStartThen(then) {
+    if (state.start && roomById(state.start)) { then(); return; }
+    openStartPicker('confirm', then);
   }
 
   function beginWizard(startId, replace) {
@@ -1068,6 +1120,10 @@
 
   function publish() {
     if (!state.rooms.length) return;
+    if (!state.start || !roomById(state.start)) {
+      confirmStartThen(publish);
+      return;
+    }
     if (!TS.store.configured()) {
       showPublishError(TS.t('e.no_storage'));
       return;
@@ -1114,7 +1170,7 @@
        publish names it in the language it is published from. */
     var typedTitle = (TS.$('#tour-title').value || '').trim();
     var title = typedTitle || TS.t('pub.default_title');
-    var data = { title: title, rooms: [], hotspots: {} };
+    var data = { title: title, rooms: [], hotspots: {}, start: state.start };
     var total = state.rooms.length;
 
     var chain = Promise.resolve();
@@ -1160,7 +1216,8 @@
       TS.$('#pub-progress').hidden = true;
       TS.$('#pub-done').hidden = false;
       TS.$('#pub-link').value = link;
-      TS.$('#pub-open').href = link + '#' + (data.rooms[0] ? data.rooms[0].slug : '');
+      var startRoom = roomById(state.start);
+      TS.$('#pub-open').href = link + '#' + (startRoom ? startRoom.slug : (data.rooms[0] ? data.rooms[0].slug : ''));
       var warn = tourWarnings();
       var warnEl = TS.$('#pub-warn');
       if (warn.length) {
@@ -1272,6 +1329,7 @@
       state.id = d.id || null;
       state.title = d.title || '';
       state.publishedUrl = d.publishedUrl || '';
+      state.start = d.start || null;
       TS.$('#tour-title').value = state.title;
 
       var chain = Promise.resolve();
@@ -1389,8 +1447,18 @@
     });
     TS.$('#help-close').addEventListener('click', back);
 
-    TS.$('#btn-link').addEventListener('click', openStartPicker);
+    TS.$('#btn-link').addEventListener('click', function () { openStartPicker('link'); });
     TS.$('#start-cancel').addEventListener('click', back);
+    TS.$('#start-go').addEventListener('click', function () {
+      var id = pick.chosen || (state.rooms[0] && state.rooms[0].id) || null;
+      if (!id) return;
+      state.start = id;
+      persistNow();
+      TS.$('#start-modal').hidden = true;
+      var then = pick.then;
+      pick.then = null;
+      if (then) then();
+    });
 
     TS.$('#hs-next-more').addEventListener('click', function () {
       TS.$('#hs-next').hidden = true;
@@ -1401,7 +1469,7 @@
     });
     TS.$('#hs-next-room').addEventListener('click', function () { wizardGoToRoom(nextRoomId()); });
     TS.$('#hs-next-skip').addEventListener('click', function () { wizardGoToRoom(firstUnvisitedId()); });
-    TS.$('#hs-next-finish').addEventListener('click', wizardFinish);
+    TS.$('#hs-next-finish').addEventListener('click', function () { openStartPicker('confirm', wizardFinish); });
 
     window.addEventListener('beforeunload', function () { if (state.rooms.length) persistNow(); });
   }
