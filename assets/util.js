@@ -30,6 +30,14 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 3400);
   };
 
+  /* A background image from the tour storage: the bucket is private, so the URL
+     is signed first and the element is left empty if that fails. */
+  TS.thumb = function (el, url) {
+    if (!el || !url) return;
+    if (!TS.store || !TS.store.signImage) { el.style.backgroundImage = 'url("' + url + '")'; return; }
+    TS.store.signImage(url).then(function (src) { el.style.backgroundImage = 'url("' + src + '")'; });
+  };
+
   /* A-Frame is loaded on demand: the studio list does not need WebGL. */
   function registerComponents() {
     if (!window.AFRAME || AFRAME.components['tex-src']) return;
