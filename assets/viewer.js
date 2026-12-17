@@ -526,7 +526,10 @@
         renderStrip();
         window.setInterval(updateEdges, 250);
         var startSlug = location.hash.slice(1);
-        goTo(ROOMS[startSlug] ? startSlug : ORDER[0], { force: true });
+        /* the tour records the room a visitor lands in; older tours start at
+           their first room */
+        var stored = tour.data && tour.data.start ? BY_ID[tour.data.start] : null;
+        goTo(ROOMS[startSlug] ? startSlug : (stored || ORDER[0]), { force: true });
         detectVR();
       });
     }).catch(function (err) {
