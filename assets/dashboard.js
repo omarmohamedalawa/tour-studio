@@ -208,7 +208,7 @@
     TS.auth.signOut();
     location.replace('login.html');
   });
-  $('#btn-new').addEventListener('click', function () { location.href = 'index.html'; });
+  $('#btn-new').addEventListener('click', function () { location.href = 'index.html?new=1'; });
 
   TS.i18n.apply();
   document.title = TS.t('doc.dash');
