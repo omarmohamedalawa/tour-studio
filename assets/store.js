@@ -128,8 +128,10 @@
       var signBody = JSON.stringify({ expiresIn: SIGN_SECONDS });
       function attempt(h) { return fetch(signUrl, { method: 'POST', headers: h, body: signBody }); }
       return attempt(headers({ 'content-type': 'application/json' })).then(function (res) {
-        if (refused(res)) return attempt(pubHeaders({ 'content-type': 'application/json' }));
-        return res;
+        /* storage answers a lapsed token with 400 InvalidJWT, not only 401: a
+           public tour image is still signed with the publishable key alone */
+        if (res.ok) return res;
+        return attempt(pubHeaders({ 'content-type': 'application/json' }));
       }).then(function (res) {
         if (!res.ok) return url;
         return res.json().then(function (d) {
