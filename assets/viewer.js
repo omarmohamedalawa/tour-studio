@@ -134,7 +134,7 @@
     if (mark && brand.logo_url) {
       mark.innerHTML = '';
       var im = document.createElement('img');
-      im.src = brand.logo_url;
+      TS.img(im, brand.logo_url);
       im.alt = brand.name;
       mark.appendChild(im);
     }
@@ -145,7 +145,7 @@
       intro.innerHTML = '';
       if (brand.logo_url) {
         var i2 = document.createElement('img');
-        i2.src = brand.logo_url;
+        TS.img(i2, brand.logo_url);
         i2.alt = brand.name;
         intro.appendChild(i2);
       }
