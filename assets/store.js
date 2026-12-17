@@ -37,6 +37,16 @@
     return h;
   }
 
+  /* A published tour is public, so a lapsed session must never be able to hide
+     one: any read the visitor's token is refused for is retried with the
+     publishable key alone. */
+  function pubHeaders(extra) {
+    var h = { apikey: key(), Authorization: 'Bearer ' + key() };
+    if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
+    return h;
+  }
+  function refused(res) { return res && (res.status === 401 || res.status === 403); }
+
   var MESSAGES = [
     [/NOT_ADMIN/, function () { return TS.t('err.denied'); }],
     [/PLAN_LIMIT_TOURS:(\d+)/, function (m) { return TS.t(m[1] === '1' ? 'err.plan_tours' : 'err.plan_tours_pl', { n: m[1] }); }],
@@ -89,10 +99,13 @@
     /* A published tour is read through one function that answers by id only, so
        a visitor holding the link gets that tour and nobody can list the table. */
     getPublishedTour: function (id) {
-      return fetch(base() + '/rest/v1/rpc/get_published_tour', {
-        method: 'POST',
-        headers: headers({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ p_id: id })
+      var url = base() + '/rest/v1/rpc/get_published_tour';
+      var body = JSON.stringify({ p_id: id });
+      function attempt(h) { return fetch(url, { method: 'POST', headers: h, body: body }); }
+      return attempt(headers({ 'content-type': 'application/json' })).then(function (res) {
+        /* a lapsed token must not hide a public tour */
+        if (refused(res)) return attempt(pubHeaders({ 'content-type': 'application/json' }));
+        return res;
       }).then(function (res) {
         return json(res, TS.t('err.load'));
       }).then(function (rows) { return (rows && rows[0]) || null; });
@@ -111,10 +124,12 @@
       var hit = signed[id];
       if (hit && hit.until > Date.now()) return Promise.resolve(hit.url);
       var encoded = path.split('/').map(encodeURIComponent).join('/');
-      return fetch(base() + '/storage/v1/object/sign/' + b + '/' + encoded, {
-        method: 'POST',
-        headers: headers({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ expiresIn: SIGN_SECONDS })
+      var signUrl = base() + '/storage/v1/object/sign/' + b + '/' + encoded;
+      var signBody = JSON.stringify({ expiresIn: SIGN_SECONDS });
+      function attempt(h) { return fetch(signUrl, { method: 'POST', headers: h, body: signBody }); }
+      return attempt(headers({ 'content-type': 'application/json' })).then(function (res) {
+        if (refused(res)) return attempt(pubHeaders({ 'content-type': 'application/json' }));
+        return res;
       }).then(function (res) {
         if (!res.ok) return url;
         return res.json().then(function (d) {
