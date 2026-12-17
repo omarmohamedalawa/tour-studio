@@ -144,6 +144,17 @@ html[lang="en"] .lg-lang .lg-lang-en { display: inline; }
 .lg-sec li:last-child { margin-bottom: 0; }
 .lg-sec strong { color: var(--site-text); font-weight: 600; }
 
+.lg-sec a {
+  color: var(--site-gold-hi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--site-gold-lo);
+  overflow-wrap: anywhere;
+}
+
+.lg-sec a:hover { color: var(--site-gold); }
+
 .lg-todo {
   border: 1px dashed var(--site-gold-lo);
   border-radius: 10px;
