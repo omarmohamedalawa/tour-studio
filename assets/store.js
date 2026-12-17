@@ -25,6 +25,9 @@
 
   function bucket() { return cfg().bucket || 'tours'; }
   function table() { return cfg().table || 'tours'; }
+  /* signed image URLs, kept for the life of the page */
+  var signed = {};
+  var SIGN_SECONDS = 3600;
   function authToken() { return (window.TS && TS.auth && TS.auth.token && TS.auth.token()) || null; }
 
   function headers(extra) {
@@ -82,6 +85,46 @@
     base: base,
 
     publicUrl: function (path) { return base() + '/storage/v1/object/public/' + bucket() + '/' + path; },
+
+    /* A published tour is read through one function that answers by id only, so
+       a visitor holding the link gets that tour and nobody can list the table. */
+    getPublishedTour: function (id) {
+      return fetch(base() + '/rest/v1/rpc/get_published_tour', {
+        method: 'POST',
+        headers: headers({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ p_id: id })
+      }).then(function (res) {
+        return json(res, TS.t('err.load'));
+      }).then(function (rows) { return (rows && rows[0]) || null; });
+    },
+
+    /* The bucket is private, so an image URL is turned into a short-lived signed
+       URL before anything loads it. If signing is refused the original URL is
+       returned, which is what a public bucket needs. */
+    signImage: function (url) {
+      if (!url) return Promise.resolve(url);
+      var m = String(url).match(/\/storage\/v1\/object\/public\/([^\/]+)\/(.+)$/);
+      if (!m) return Promise.resolve(url);
+      var b = m[1];
+      var path = m[2].split('?')[0];
+      var id = b + '/' + path;
+      var hit = signed[id];
+      if (hit && hit.until > Date.now()) return Promise.resolve(hit.url);
+      var encoded = path.split('/').map(encodeURIComponent).join('/');
+      return fetch(base() + '/storage/v1/object/sign/' + b + '/' + encoded, {
+        method: 'POST',
+        headers: headers({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ expiresIn: SIGN_SECONDS })
+      }).then(function (res) {
+        if (!res.ok) return url;
+        return res.json().then(function (d) {
+          if (!d || !d.signedURL) return url;
+          var full = base() + '/storage/v1' + d.signedURL;
+          signed[id] = { url: full, until: Date.now() + (SIGN_SECONDS - 120) * 1000 };
+          return full;
+        });
+      }).catch(function () { return url; });
+    },
 
     uploadImage: function (path, blob) {
       return fetch(base() + '/storage/v1/object/' + bucket() + '/' + path, {
