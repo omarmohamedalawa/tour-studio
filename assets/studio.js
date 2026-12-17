@@ -1366,6 +1366,21 @@
       });
     });
     chain.then(function () {
+      /* A draft whose photos are gone (the browser cleared its storage) must not
+         stand in for a tour the account still has: it would put an empty editor
+         on screen wearing a real tour's name. The draft is left alone, so it can
+         still come back if the photos do, and the account's own tour opens. */
+      if (!state.rooms.length) {
+        state.id = null;
+        state.title = '';
+        state.publishedUrl = '';
+        state.start = null;
+        TS.$('#tour-title').value = '';
+        openOwnTour(TS.auth.session()).then(function (opened) {
+          if (!opened) startNewTour();
+        }).catch(function () { startNewTour(); });
+        return;
+      }
       renderRooms();
       updatePublishState();
       TS.toast(TS.t('t.resumed'));
