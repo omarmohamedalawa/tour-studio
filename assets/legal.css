@@ -151,6 +151,8 @@ html[lang="en"] .lg-lang .lg-lang-en { display: inline; }
   text-decoration-thickness: 1px;
   text-decoration-color: var(--site-gold-lo);
   overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+  direction: ltr;
 }
 
 .lg-sec a:hover { color: var(--site-gold); }
