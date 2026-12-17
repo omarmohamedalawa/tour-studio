@@ -1322,7 +1322,7 @@
       im.alt = brand.name || '';
       mark.appendChild(im);
     } else {
-      mark.textContent = (brand.name || 'T').slice(0, 1).toUpperCase();
+      mark.textContent = 'OWS';
     }
   }
 
