@@ -498,7 +498,10 @@
     } else if (needsLinking) {
       hint.textContent = TS.t('st.hint_linked', { linked: linked, n: n });
     } else {
-      hint.textContent = TS.t('st.hint_ready', { n: n });
+      /* one room is a room, two are a pair, three and up are rooms: the line
+         counts the way the language counts, in both languages */
+      var key = n === 1 ? 'st.hint_ready_one' : (n === 2 ? 'st.hint_ready_two' : 'st.hint_ready_many');
+      hint.textContent = TS.t(key, { n: n });
     }
   }
 
@@ -1308,13 +1311,19 @@
         if (!c) return;
         var h1 = TS.$('#studio .brand h1');
         if (h1) h1.textContent = c.name;
+        /* The tile carries the company, exactly as the dashboard's does: its
+           logo, or its initial when there is no logo. One mark on both pages. */
         var mark = TS.$('#studio .brand-mark');
-        if (mark && c.logo_url) {
+        if (mark) {
           mark.innerHTML = '';
-          var im = document.createElement('img');
-          TS.img(im, c.logo_url);
-          im.alt = c.name;
-          mark.appendChild(im);
+          if (c.logo_url) {
+            var im = document.createElement('img');
+            TS.img(im, c.logo_url);
+            im.alt = c.name || '';
+            mark.appendChild(im);
+          } else {
+            mark.textContent = (c.name || 'T').slice(0, 1).toUpperCase();
+          }
         }
       });
     }).catch(function () {});
