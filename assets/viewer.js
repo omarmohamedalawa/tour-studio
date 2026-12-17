@@ -130,19 +130,13 @@
 
   function applyBrand(tour, brand) {
     if (!brand || !brand.name) return;
-    /* the ring carries the client's identity, the same way the studio does:
-       their logo, or their initial when they have none */
     var mark = document.querySelector('#viewer .brand-mark');
-    if (mark) {
+    if (mark && brand.logo_url) {
       mark.innerHTML = '';
-      if (brand.logo_url) {
-        var im = document.createElement('img');
-        im.src = brand.logo_url;
-        im.alt = brand.name;
-        mark.appendChild(im);
-      } else {
-        mark.textContent = (brand.name || 'T').slice(0, 1).toUpperCase();
-      }
+      var im = document.createElement('img');
+      im.src = brand.logo_url;
+      im.alt = brand.name;
+      mark.appendChild(im);
     }
     var line = TS.$('#v-brand');
     if (line) { line.textContent = brand.name; line.hidden = false; }
@@ -382,7 +376,6 @@
       var img = ROOMS[slug].img;
       sky.setAttribute('rotation', '0 ' + ROOMS[slug].view + ' 0');
       sky.addEventListener('tex-loaded', done);
-      sky.setAttribute('tex-src', img);
 
       // separate probe so a broken photo reports an error instead of a black room
       var probe = new Image();
@@ -391,7 +384,12 @@
         showError(TS.t('v.failed'));
         switching = false;
       };
-      probe.src = img;
+      /* the bucket is private: the photo is fetched through a short-lived signed
+         URL, and the room still loads if signing is refused */
+      TS.store.signImage(img).then(function (src) {
+        sky.setAttribute('tex-src', src);
+        probe.src = src;
+      });
       window.setTimeout(done, 12000);
     }, 200);
   }
@@ -400,9 +398,11 @@
     if (preloadRest.done) return;
     preloadRest.done = true;
     ORDER.forEach(function (slug) {
-      var im = new Image();
-      im.crossOrigin = 'anonymous';
-      im.src = ROOMS[slug].img;
+      TS.store.signImage(ROOMS[slug].img).then(function (src) {
+        var im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.src = src;
+      });
     });
   }
 
@@ -501,7 +501,7 @@
       showError(TS.t('v.no_storage'));
       return;
     }
-    TS.store.getTour(tourId).then(function (tour) {
+    TS.store.getPublishedTour(tourId).then(function (tour) {
       if (!tour) {
         showError(TS.t('v.unavailable_text'));
         return;
