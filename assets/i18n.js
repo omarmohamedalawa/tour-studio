@@ -610,6 +610,12 @@
   "l.or": "أو",
   "auth.google": "الدخول بجوجل مكمّلش. جرّب تاني، أو استخدم إيميلك والباسورد."
 });
+  Object.assign(DICT.en, {
+  "st.editing": "Editing"
+});
+  Object.assign(DICT.ar, {
+  "st.editing": "بتعدّل"
+});
   var KEY = 'ts.lang';
   var missing = [];
 
@@ -625,7 +631,21 @@
     } catch (e) { return null; }
   }
 
-  var lang = stored() === 'ar' ? 'ar' : 'en';
+  /* A link can carry the language too (?lang=ar): the site hands it over that
+     way, so a visitor who read the site in Arabic does not land on an English
+     page, and a link keeps the language even on a device with nothing stored. */
+  function urlLang() {
+    try {
+      var v = new URLSearchParams(location.search).get('lang');
+      return v === 'ar' || v === 'en' ? v : null;
+    } catch (e) { return null; }
+  }
+
+  var carried = urlLang();
+  var lang = carried || (stored() === 'ar' ? 'ar' : 'en');
+  if (carried) {
+    try { localStorage.setItem(KEY, carried); localStorage.setItem('owstour-lang', carried); } catch (e) {}
+  }
 
   function t(key, vars) {
     var table = DICT[lang] || DICT.en;
