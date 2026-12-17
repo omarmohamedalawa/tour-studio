@@ -108,10 +108,38 @@ body { overflow: hidden; }
 }
 
 /* ---------- top bar ----------
-   The bar itself is not styled here. Every surface of the product loads one
-   header stylesheet, site-header.css, and this file only says where the bar
-   sits on a studio page. */
+   The bar itself is styled once, in site-header.css, which every surface of the
+   product loads: the site, the studio, and the dashboard. This file only says
+   where the bar sits on a studio page, and how the dashboard's bar folds onto a
+   phone, where it carries a company, a plan and four controls. */
 #v-vr[hidden] { display: none; }
+
+.page-bar { position: sticky; top: 0; }
+/* the plan the account is on, read as a chip under the company name */
+.page-bar .hdr__sub {
+  align-self: flex-start;
+  margin: 3px 0 0;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 1.8;
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
+  color: var(--muted);
+}
+[dir="rtl"] .page-bar .hdr__sub { letter-spacing: 0; }
+
+/* On a phone the bar folds into two rows instead of squeezing: the company and
+   its plan keep the first row, the controls take a row of their own, and the
+   two buttons split it evenly so neither is a stub. */
+@media (max-width: 560px) {
+  .page-bar { flex-wrap: wrap; row-gap: 10px; }
+  .page-bar .hdr__brand { flex: 1 1 auto; min-width: 0; }
+  .page-bar .hdr__end { flex: 1 0 100%; margin-inline-start: 0; }
+  .page-bar .hdr__end .btn { flex: 1 1 0; }
+  .page-bar .hdr__sub { display: block; }
+}
 
 /* ---------- buttons ----------
    The site has two buttons and this is both of them: a flat gold pill with a
@@ -263,6 +291,22 @@ body { overflow: hidden; }
 .empty { color: var(--muted); font-size: 14px; line-height: 1.7; margin: 12px 0; }
 .hint { color: var(--muted); font-size: 13.5px; line-height: 1.7; margin: 10px 0 0; }
 .actions { margin: 26px 0 0; display: grid; gap: 10px; }
+/* which tour the studio has open: said once, above the name field, so a tour is
+   never mistaken for an untitled draft of itself */
+.editing-note {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  margin: 16px 0 0;
+  font-size: 13px; line-height: 1.6; color: var(--muted);
+}
+.editing-note .eyebrow {
+  font-size: var(--label-size); letter-spacing: var(--label-track);
+  text-transform: uppercase; color: var(--dim);
+}
+[dir="rtl"] .editing-note .eyebrow { letter-spacing: 0; }
+.editing-note strong { color: var(--text); font-weight: 600; }
+.editing-note a { color: var(--gold); font-weight: 600; text-decoration: none; }
+.editing-note a:hover { text-decoration: underline; }
+
 .foot { margin: 30px 0 0; color: var(--dim); font-size: 12px; line-height: 1.7; text-align: center; }
 .foot p { margin: 0; letter-spacing: .02em; }
 
