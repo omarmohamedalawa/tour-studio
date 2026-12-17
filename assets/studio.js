@@ -1231,7 +1231,7 @@
         if (mark && c.logo_url) {
           mark.innerHTML = '';
           var im = document.createElement('img');
-          im.src = c.logo_url;
+          TS.img(im, c.logo_url);
           im.alt = c.name;
           mark.appendChild(im);
         }
