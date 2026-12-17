@@ -11,7 +11,8 @@
      going: the tour they opened, if the dashboard sent them to one. */
   function toSignIn() {
     var edit = params.get('edit');
-    var next = 'index.html' + (edit ? '?edit=' + encodeURIComponent(edit) : '') + (location.hash || '');
+    var want = edit ? '?edit=' + encodeURIComponent(edit) : (params.get('new') === '1' ? '?new=1' : '');
+    var next = 'index.html' + want + (location.hash || '');
     location.replace('login.html?next=' + encodeURIComponent(next));
   }
 
@@ -225,6 +226,19 @@
   function persist() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(persistNow, 300);
+  }
+
+  /* ------------------------------------------------------- which tour */
+
+  /* A tour the account already has is named above the name field, so the studio
+     always says which tour it has open, and a tour with no name yet says
+     nothing at all rather than borrowing one. */
+  function setEditing(tour) {
+    var note = TS.$('#editing-note');
+    if (!note) return;
+    var title = TS.$('#editing-title');
+    if (title) title.textContent = tour ? (tour.title || TS.t('d.untitled')) : '';
+    note.hidden = !tour;
   }
 
   function roomById(id) {
@@ -1207,6 +1221,7 @@
       state.id = id;
       state.title = typedTitle;
       publishing = false;
+      setEditing({ title: title });
       var storeParam = new URLSearchParams(location.search).get('store');
       var link = location.origin + location.pathname + '?c=' + encodeURIComponent(company.slug) + '&t=' + id + (storeParam ? '&store=' + encodeURIComponent(storeParam) : '');
       state.publishedUrl = link;
@@ -1253,11 +1268,20 @@
     TS.auth.ensure().then(function (s) {
       if (!s) { location.href = 'login.html?next=' + encodeURIComponent('index.html?edit=' + id); return; }
       return TS.store.getTour(id).then(function (tour) {
-        if (!tour) { TS.toast(TS.t('t.not_found')); return; }
+        if (!tour) {
+          studio.hidden = false;
+          setEditing(null);
+          renderRooms();
+          updatePublishState();
+          TS.toast(TS.t('t.not_found'));
+          return;
+        }
         var d = tour.data || {};
         state.id = tour.id;
         state.title = tour.title || '';
         TS.$('#tour-title').value = state.title;
+        setEditing(tour);
+        studio.hidden = false;
         state.rooms = (d.rooms || []).map(function (r) {
           return {
             id: r.id, name: r.name, slug: r.slug, view: r.view || 0, w: r.w, h: r.h,
@@ -1296,6 +1320,67 @@
     }).catch(function () {});
   }
 
+  /* What the root page opens for a signed-in visitor with nothing local to
+     resume. One tour opens the way ?edit= does; several go to the dashboard,
+     where they are all listed; none starts a new tour. The root never shows an
+     empty editor wearing a published tour's name. */
+  function openOwnTour(session) {
+    return TS.store.myCompany(session.user.id).then(function (c) {
+      if (!c) { location.replace('dashboard.html'); return true; }
+      return TS.store.listMine(session.user.id).then(function (rows) {
+        var tours = rows || [];
+        if (tours.length === 1) { loadForEdit(tours[0].id); return true; }
+        if (tours.length > 1) { location.replace('dashboard.html'); return true; }
+        return false;
+      });
+    });
+  }
+
+  /* Work he left on this device is his: it resumes as it was, and it is never
+     dressed up as a published tour. */
+  function restoreDraft(d) {
+    state.id = d.id || null;
+    state.title = d.title || '';
+    state.publishedUrl = d.publishedUrl || '';
+    state.start = d.start || null;
+    TS.$('#tour-title').value = state.title;
+    setEditing(null);
+
+    var chain = Promise.resolve();
+    d.rooms.forEach(function (saved) {
+      chain = chain.then(function () {
+        return TS.draft.getBlob(saved.id).catch(function () { return null; }).then(function (blob) {
+          if (!blob) return;
+          state.rooms.push({
+            id: saved.id,
+            name: saved.name,
+            slug: saved.slug,
+            view: saved.view || 0,
+            w: saved.w,
+            h: saved.h,
+            hotspots: saved.hotspots || [],
+            blob: blob,
+            url: URL.createObjectURL(blob)
+          });
+        });
+      });
+    });
+    chain.then(function () {
+      renderRooms();
+      updatePublishState();
+      TS.toast(TS.t('t.resumed'));
+    });
+  }
+
+  /* A tour he asked to start, rather than one the account already has: an empty
+     editor with an empty name field, which is what a new tour is. */
+  function startNewTour() {
+    studio.hidden = false;
+    setEditing(null);
+    renderRooms();
+    updatePublishState();
+  }
+
   function boot() {
     TS.i18n.apply();
     document.title = TS.t('doc.studio');
@@ -1313,53 +1398,33 @@
       }
     });
     var editId = params.get('edit');
+    var wantsNew = params.get('new') === '1';
     deepSlug = decodeURIComponent(String(location.hash || '').replace(/^#/, ''));
     window.addEventListener('popstate', onPop);
-    /* The studio stays hidden until the session is confirmed, so an expired or
-       revoked session never puts the editor on screen. */
+    var draft = (editId || wantsNew) ? null : TS.draft.load();
+    var hasDraft = !!(draft && draft.rooms && draft.rooms.length);
+    /* The studio stays hidden until the session is confirmed and, when there is
+       nothing local to resume, until the account has said which tour the root
+       page means. An expired or revoked session never puts the editor on screen,
+       and a signed-in visitor never lands in an empty editor that looks like his
+       own tour with its rooms missing. */
     TS.auth.ensure().then(function (s) {
       if (!s) { toSignIn(); return; }
-      studio.hidden = false;
       startHistory();
-      if (editId) loadForEdit(editId);
+      if (editId) { studio.hidden = false; loadForEdit(editId); return; }
+      if (hasDraft) { studio.hidden = false; restoreDraft(draft); return; }
+      if (wantsNew) { startNewTour(); return; }
+      openOwnTour(s).then(function (opened) {
+        if (!opened) startNewTour();
+      }).catch(function (e) {
+        startNewTour();
+        TS.toast(TS.userError(e));
+      });
+    }).catch(function (e) {
+      startNewTour();
+      TS.toast(TS.userError(e));
     });
     paintCompany();
-    var d = editId ? null : TS.draft.load();
-    if (d && d.rooms && d.rooms.length) {
-      state.id = d.id || null;
-      state.title = d.title || '';
-      state.publishedUrl = d.publishedUrl || '';
-      state.start = d.start || null;
-      TS.$('#tour-title').value = state.title;
-
-      var chain = Promise.resolve();
-      d.rooms.forEach(function (saved) {
-        chain = chain.then(function () {
-          return TS.draft.getBlob(saved.id).catch(function () { return null; }).then(function (blob) {
-            if (!blob) return;
-            state.rooms.push({
-              id: saved.id,
-              name: saved.name,
-              slug: saved.slug,
-              view: saved.view || 0,
-              w: saved.w,
-              h: saved.h,
-              hotspots: saved.hotspots || [],
-              blob: blob,
-              url: URL.createObjectURL(blob)
-            });
-          });
-        });
-      });
-      chain.then(function () {
-        renderRooms();
-        updatePublishState();
-        TS.toast(TS.t('t.resumed'));
-      });
-    } else {
-      renderRooms();
-      updatePublishState();
-    }
 
     var input = TS.$('#file-input');
     var drop = TS.$('#dropzone');
