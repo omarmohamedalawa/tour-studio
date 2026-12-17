@@ -110,7 +110,7 @@
     var mark = $('#co-mark');
     mark.innerHTML = '';
     if (c.logo_url) mark.appendChild(TS.img(TS.el('img', { alt: c.name }), c.logo_url));
-    else mark.textContent = (c.name || 'T').slice(0, 1).toUpperCase();
+    else mark.textContent = 'OWS';
   }
 
   function loadTours() {
