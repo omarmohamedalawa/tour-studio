@@ -109,7 +109,7 @@
     $('#co-sub').textContent = TS.t('plan.' + c.plan);
     var mark = $('#co-mark');
     mark.innerHTML = '';
-    if (c.logo_url) mark.appendChild(TS.el('img', { src: c.logo_url, alt: c.name }));
+    if (c.logo_url) mark.appendChild(TS.img(TS.el('img', { alt: c.name }), c.logo_url));
     else mark.textContent = (c.name || 'T').slice(0, 1).toUpperCase();
   }
 
@@ -140,7 +140,7 @@
     var preview = $('#co-logo-preview');
     preview.innerHTML = '';
     var url = state.logoUrl || (c && c.logo_url);
-    if (url) { preview.hidden = false; preview.appendChild(TS.el('img', { src: url, alt: TS.t('d.logo_alt') })); }
+    if (url) { preview.hidden = false; preview.appendChild(TS.img(TS.el('img', { alt: TS.t('d.logo_alt') }), url)); }
     else preview.hidden = true;
     if (!editing) $('#company').scrollIntoView({ block: 'start' });
   }
