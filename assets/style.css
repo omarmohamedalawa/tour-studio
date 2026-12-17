@@ -601,3 +601,17 @@ body.page { background: var(--bg); color: var(--text); min-height: 100vh; }
   }
   #btn-help::after { content: "?"; font-size: 14px; font-weight: 600; font-family: var(--font-ui); }
 }
+
+/* A room name is user content: it never clips mid-letter. The field takes its
+   direction from the text it holds, and at phone widths the buttons drop below
+   the name so the thumbnail and the delete button keep their space. */
+.room-name {
+  min-width: 0;
+  text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+@media (max-width: 520px) {
+  .room-card { flex-wrap: wrap; row-gap: 8px; }
+  .room-actions { flex: 1 0 100%; justify-content: flex-end; }
+}
