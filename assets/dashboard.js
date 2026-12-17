@@ -53,7 +53,7 @@
     var meta = TS.t(n === 1 ? 'd.rooms_one' : 'd.rooms_many', { n: n, state: t.published ? TS.t('d.published') : TS.t('d.hidden') });
 
     var img = TS.el('div', { class: 'thumb' });
-    if (thumbOf(t)) img.style.backgroundImage = 'url("' + thumbOf(t) + '")';
+    if (thumbOf(t)) TS.thumb(img, thumbOf(t));
 
     var actions = TS.el('div', { class: 'row-actions' });
     function btn(label, cls, fn) {
