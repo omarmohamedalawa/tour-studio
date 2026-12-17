@@ -402,7 +402,7 @@
 
     state.rooms.forEach(function (room) {
       var thumb = TS.el('div', { class: 'room-thumb' });
-      if (room.url) thumb.style.backgroundImage = 'url("' + room.url + '")';
+      if (room.url) TS.thumb(thumb, room.url);
 
       var nameInput = TS.el('input', { class: 'room-name', type: 'text', value: room.name, 'aria-label': TS.t('st.room_name') });
       nameInput.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -495,7 +495,7 @@
     list.innerHTML = '';
     state.rooms.forEach(function (room) {
       var thumb = TS.el('span', { class: 'start-thumb' });
-      if (room.url) thumb.style.backgroundImage = 'url("' + room.url + '")';
+      if (room.url) TS.thumb(thumb, room.url);
       var b = TS.el('button', { class: 'start-room', type: 'button' }, [
         thumb,
         TS.el('span', { class: 'start-name', text: room.name })
@@ -604,7 +604,8 @@
       if (cam) cam.setAttribute('rotation', '0 0 0');
       var sky = TS.$('#ed-sky');
       sky.setAttribute('rotation', '0 ' + (room.view || 0) + ' 0');
-      sky.setAttribute('tex-src', room.url);
+      /* the bucket is private: sign the render before the scene loads it */
+      TS.store.signImage(room.url).then(function (src) { sky.setAttribute('tex-src', src); });
       renderMarkers();
       /* a room still carrying its file name opens with the name ready to type
          over: focus and select, so one keystroke replaces it */
@@ -836,7 +837,7 @@
     }
     others.forEach(function (r) {
       var thumb = TS.el('span', { class: 'start-thumb' });
-      if (r.url) thumb.style.backgroundImage = 'url("' + r.url + '")';
+      if (r.url) TS.thumb(thumb, r.url);
       var b = TS.el('button', { class: 'start-room', type: 'button' }, [
         thumb,
         TS.el('span', { class: 'start-name', text: r.name })
@@ -1226,19 +1227,13 @@
         if (!c) return;
         var h1 = TS.$('#studio .brand h1');
         if (h1) h1.textContent = c.name;
-        /* the mark says the same thing on every screen: the company's logo,
-           or its initial when it has none, exactly as the dashboard shows it */
         var mark = TS.$('#studio .brand-mark');
-        if (mark) {
+        if (mark && c.logo_url) {
           mark.innerHTML = '';
-          if (c.logo_url) {
-            var im = document.createElement('img');
-            im.src = c.logo_url;
-            im.alt = c.name;
-            mark.appendChild(im);
-          } else {
-            mark.textContent = (c.name || 'T').slice(0, 1).toUpperCase();
-          }
+          var im = document.createElement('img');
+          im.src = c.logo_url;
+          im.alt = c.name;
+          mark.appendChild(im);
         }
       });
     }).catch(function () {});
