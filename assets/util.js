@@ -38,6 +38,14 @@
     TS.store.signImage(url).then(function (src) { el.style.backgroundImage = 'url("' + src + '")'; });
   };
 
+  /* The same for an <img src>: signed first, set when it arrives. */
+  TS.img = function (el, url) {
+    if (!el || !url) return el;
+    if (!TS.store || !TS.store.signImage) { el.src = url; return el; }
+    TS.store.signImage(url).then(function (src) { el.src = src; });
+    return el;
+  };
+
   /* A-Frame is loaded on demand: the studio list does not need WebGL. */
   function registerComponents() {
     if (!window.AFRAME || AFRAME.components['tex-src']) return;
