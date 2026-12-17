@@ -1304,27 +1304,36 @@
     }).catch(function (e) { TS.toast(TS.userError(e)); });
   }
 
+  /* The lockup belongs to the company, not to the product: the name and the
+     tile it carries are kept here so a language switch, which rewrites every
+     translated label, puts the company back instead of leaving "Tour Studio"
+     where the company's name was. */
+  var brand = { name: '', logo: '' };
+
+  function paintBrand() {
+    var h1 = TS.$('#studio .brand h1');
+    if (h1) h1.textContent = brand.name || TS.t('app.name');
+    var mark = TS.$('#studio .brand-mark');
+    if (!mark) return;
+    mark.innerHTML = '';
+    if (brand.logo) {
+      var im = document.createElement('img');
+      TS.img(im, brand.logo);
+      im.alt = brand.name || '';
+      mark.appendChild(im);
+    } else {
+      mark.textContent = (brand.name || 'T').slice(0, 1).toUpperCase();
+    }
+  }
+
   function paintCompany() {
     TS.auth.ensure().then(function (s) {
       if (!s) return null;
       return TS.store.myCompany(s.user.id).then(function (c) {
         if (!c) return;
-        var h1 = TS.$('#studio .brand h1');
-        if (h1) h1.textContent = c.name;
-        /* The tile carries the company, exactly as the dashboard's does: its
-           logo, or its initial when there is no logo. One mark on both pages. */
-        var mark = TS.$('#studio .brand-mark');
-        if (mark) {
-          mark.innerHTML = '';
-          if (c.logo_url) {
-            var im = document.createElement('img');
-            TS.img(im, c.logo_url);
-            im.alt = c.name || '';
-            mark.appendChild(im);
-          } else {
-            mark.textContent = (c.name || 'T').slice(0, 1).toUpperCase();
-          }
-        }
+        brand.name = c.name || '';
+        brand.logo = c.logo_url || '';
+        paintBrand();
       });
     }).catch(function () {});
   }
@@ -1410,6 +1419,7 @@
     document.title = TS.t('doc.studio');
     document.addEventListener('ts:lang', function () {
       TS.i18n.apply();
+      paintBrand();
       document.title = TS.t('doc.studio');
       logReset();
       TS.$('#studio-toast').classList.remove('on');
