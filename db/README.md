@@ -100,3 +100,10 @@ BASE=http://localhost:8080 CHROME=/usr/bin/google-chrome node tests/e2e.mjs
 - No backups of this database yet. `pg_dump` on a schedule is the next piece.
 - The exported data (emails, password hashes, images) is deliberately not in
   git: `tour-studio` is a public repository.
+
+## A note on `lockdown.sql`
+
+`lockdown.sql` next to this README is the one-off hardening script that was run
+against the live project earlier. It is kept for the record; the migrations here
+already carry its result (the same functions, policies and column grants), so
+nothing needs to run it again.
