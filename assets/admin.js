@@ -271,6 +271,7 @@
     if (!row) { goList(); return; }
     $('#view-list').hidden = true;
     $('#btn-back').hidden = false;
+    renderChrome();
     var panel = $('#view-account');
     panel.hidden = false;
     panel.innerHTML = '';
