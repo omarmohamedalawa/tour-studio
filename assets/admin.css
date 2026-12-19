@@ -198,3 +198,8 @@ html[data-theme="light"] .lockup-logo--light { display: block; }
   .hdr__brand { min-width: 0; }
   .lockup-logo { height: 30px; }
 }
+
+/* The plan row is the control: a click anywhere on it picks that plan. The
+   radio itself takes no pointer, so a click on the dot cannot land twice and
+   leave the row unselected. */
+.plan-opt input { pointer-events: none; }
