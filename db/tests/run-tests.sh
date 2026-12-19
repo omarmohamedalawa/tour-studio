@@ -44,3 +44,8 @@ done
 BASE="$BASE" ANON_KEY="$ANON_KEY" SERVICE_KEY="$SERVICE_KEY" TEST_DSN="$DSN" PSQL="${PSQL:-psql}" node tests/api.mjs
 echo
 BASE="$BASE" ANON_KEY="$ANON_KEY" node tests/isolation.mjs
+
+if [ -n "${CHROME:-}" ]; then
+  echo
+  BASE="$BASE" CHROME="$CHROME" node tests/e2e.mjs
+fi
