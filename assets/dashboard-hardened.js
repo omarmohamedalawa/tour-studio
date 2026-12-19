@@ -2,7 +2,7 @@
   var LIMITS = { free: [1, 6], starter: [5, 10], pro: [20, 20], agency: [null, null], pay: [null, 20] };
   
 
-  var state = { company: null, tours: [], user: null, logoBlob: null, logoUrl: null };
+  var state = { company: null, tours: [], user: null, logoBlob: null, logoUrl: null, storage: null };
 
   function $(s) { return TS.$(s); }
 
@@ -24,6 +24,35 @@
 
   function limits() { return LIMITS[(state.company && state.company.plan) || 'free'] || LIMITS.free; }
 
+  function renderStorageNotice() {
+    var n = $('#storage-usage-notice');
+    if (!n) {
+      n = TS.el('p', { id: 'storage-usage-notice', class: 'hint', 'aria-live': 'polite' });
+      $('#plan-strip').insertAdjacentElement('afterend', n);
+    }
+    var ar = TS.i18n.isRTL();
+    var notice = ar ? 'بنقيس استخدام مساحة الصور. مفيش حد إجمالي جديد ولا منع للرفع بسبب القياس.'
+      : 'We’re measuring image storage use. This does not add a total storage cap or block uploads.';
+    if (state.storage && Number.isFinite(Number(state.storage.bytes))) {
+      var nf = new Intl.NumberFormat(ar ? 'ar-EG' : 'en', { maximumFractionDigits: 1 });
+      var size = nf.format(Number(state.storage.bytes) / (1024 * 1024));
+      var files = nf.format(Number(state.storage.files));
+      var partial = Number(state.storage.unmeasured_files) > 0;
+      notice += ar ? ' المساحة المقاسة: ' + size + ' ميبيبايت، الملفات المخزنة: ' + files + '.'
+        : ' Measured storage: ' + size + ' MiB across ' + files + ' stored files.';
+      if (partial) notice += ar ? ' بعض الملفات لسه حجمها مش متاح.' : ' Sizes are unavailable for some files.';
+    }
+    n.textContent = notice;
+  }
+
+  function loadStorageUsage() {
+    return TS.store.rpc('get_my_storage_usage').then(function (usage) {
+      if (!usage || typeof usage !== 'object' || Array.isArray(usage)) return;
+      state.storage = usage;
+      renderStorageNotice();
+    }).catch(function () { /* A missing meter must never block the dashboard or uploads. */ });
+  }
+
   function renderPlan() {
     var c = state.company;
     var l = limits();
@@ -36,6 +65,7 @@
     $('#plan-strip').textContent = bits.join(' · ');
     $('#plan-strip').classList.toggle('warn', c.status !== 'active' || (l[0] !== null && used >= l[0]));
     $('#tour-count').textContent = String(used);
+    renderStorageNotice();
 
     var full = l[0] !== null && used >= l[0];
     var noCredit = c.plan === 'pay' && c.tour_credits < 1;
@@ -228,6 +258,7 @@
       state.company = c;
       $('#dash').hidden = false;
       render();
+      loadStorageUsage();
       return loadTours();
     });
   }).catch(function (e) {
