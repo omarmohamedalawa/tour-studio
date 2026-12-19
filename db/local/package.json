@@ -1,0 +1,13 @@
+{
+  "name": "tour-studio-db-local",
+  "private": true,
+  "type": "module",
+  "description": "Local runtime for the OWS Tour database: gateway + storage shim",
+  "scripts": {
+    "start": "node gateway.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "puppeteer-core": "^23.11.1"
+  }
+}

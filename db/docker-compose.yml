@@ -1,0 +1,88 @@
+# The whole stack on one machine: our Postgres, the auth service, the REST
+# layer, the storage shim and the gateway that serves the studio.
+#
+#   cp .env.example .env          # then put real secrets in .env
+#   node local/keys.mjs .env.keys # JWT secret + anon/service keys (once)
+#   docker compose up --build
+#
+# The app is then on http://localhost:8080 and talks to our database.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: tourstudio
+      AUTHENTICATOR_PASSWORD: ${AUTHENTICATOR_PASSWORD:-local-dev-authenticator}
+      PUBLIC_BASE: ${PUBLIC_BASE:-http://localhost:8080}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./:/db:ro
+      - ./docker/init.sh:/docker-entrypoint-initdb.d/00-import.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d tourstudio']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  auth:
+    image: supabase/gotrue:v2.200.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_DB_DRIVER: postgres
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/tourstudio?search_path=auth&sslmode=disable
+      GOTRUE_API_HOST: 0.0.0.0
+      PORT: 9999
+      API_EXTERNAL_URL: ${PUBLIC_BASE:-http://localhost:8080}/auth/v1
+      GOTRUE_SITE_URL: ${PUBLIC_BASE:-http://localhost:8080}
+      GOTRUE_URI_ALLOW_LIST: ${PUBLIC_BASE:-http://localhost:8080}/**
+      GOTRUE_JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_DISABLE_SIGNUP: 'false'
+      GOTRUE_MAILER_AUTOCONFIRM: 'true'
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_LOG_LEVEL: warn
+
+  rest:
+    image: postgrest/postgrest:v16.8
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${AUTHENTICATOR_PASSWORD:-local-dev-authenticator}@db:5432/tourstudio
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      PGRST_SERVER_PORT: 3000
+
+  gateway:
+    build: ./local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      AUTH_TARGET: http://auth:9999
+      REST_TARGET: http://rest:3000
+      SITE_DIR: /site
+      STORAGE_DIR: /files
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/tourstudio
+      JWT_SECRET: ${JWT_SECRET}
+      ANON_KEY: ${ANON_KEY:?run node local/keys.mjs .env.keys and copy the keys}
+      PUBLIC_BASE: ${PUBLIC_BASE:-http://localhost:8080}
+    volumes:
+      - ..:/site:ro
+      - ./data/files:/files
+    ports:
+      - '8080:8080'
+
+volumes:
+  db-data:

@@ -1,0 +1,13 @@
+{
+  "name": "ows-tour-db",
+  "private": true,
+  "type": "module",
+  "description": "OWS Tour: our own Postgres (schema, data, local stack, tests)",
+  "scripts": {
+    "test:api": "node tests/api.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^23.11.1"
+  }
+}

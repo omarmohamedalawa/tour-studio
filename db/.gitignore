@@ -1,0 +1,16 @@
+# Secrets and local state
+.env
+.env.keys
+.env.local
+local/.env.local
+local/node_modules/
+.pgdata/
+
+# Live data: exported on demand, never committed (the repo is public and the
+# rows contain customer emails, password hashes and their images).
+data/files/
+data/20_auth_data.sql
+data/21_public_data.sql
+data/22_storage_objects.sql
+data/manifest.json
+node_modules/
