@@ -85,6 +85,15 @@ BASE=http://localhost:8080 CHROME=/usr/bin/google-chrome node tests/e2e.mjs
 | API | PostgREST 16.8 | PostgREST |
 | Google sign-in | needs its own OAuth redirect (`<PUBLIC_BASE>/auth/v1/callback`) before it works on a new host | configured |
 
+## The dump is generated, never committed
+
+The export is a snapshot, not source. It lives only on the machine that runs
+`scripts/export-from-supabase.sh`, it is never committed to this repository and
+it is not versioned anywhere else: one command regenerates it from the live
+project whenever it is needed. That keeps customer emails, password hashes and
+their images out of a public repository, and keeps the repository from claiming
+to hold data that has already moved on.
+
 ## Known gaps, stated rather than hidden
 
 - 15 of the 26 objects in the live bucket cannot be downloaded with the public
