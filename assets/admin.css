@@ -7,6 +7,14 @@
    dresses the lockup the site's mark sits in, and the console below it.
    ============================================================ */
 
+/* ---------- the bar ----------
+   The site's bar is not mirrored: the lockup stays on the far left and the
+   controls on the far right in both languages. The studio pages follow it, so
+   a screen of the product looks like a page of the site. */
+.hdr { direction: ltr; }
+.hdr__brand, .hdr__id { text-align: left; }
+.hdr__end { direction: ltr; }
+
 /* ---------- the lockup: the site's mark, the studio's word ---------- */
 .hdr__lockup { gap: 10px; text-decoration: none; color: inherit; }
 .lockup-logo { display: block; flex: none; height: 34px; width: auto; }
