@@ -2,6 +2,8 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
+<meta name="referrer" content="no-referrer" />
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://aletokqglmxedwxtmbco.supabase.co; script-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://aletokqglmxedwxtmbco.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-src 'none'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Your tours — Tour Studio</title>
 <meta name="theme-color" content="#0b0b0c" />
@@ -45,7 +47,7 @@
     <p class="hint" id="co-slug-hint"><span id="co-slug-preview" dir="auto"></span></p>
     <label class="field">
       <span data-t="d.logo">Logo (png, jpg or svg)</span>
-      <input id="co-logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" />
+      <input id="co-logo" type="file" accept="image/png,image/jpeg,image/webp" />
     </label>
     <div class="logo-preview" id="co-logo-preview" hidden></div>
     <div class="row">
@@ -72,11 +74,11 @@
 <div class="toast" id="dash-toast"></div>
 
 <script src="assets/config.js?v=3"></script>
-<script src="assets/util.js?v=9"></script>
+<script src="assets/util-hardened.js?v=11"></script>
 <script src="assets/theme.js?v=1"></script>
-<script src="assets/i18n.js?v=22"></script>
-<script src="assets/auth.js?v=12"></script>
-<script src="assets/store.js?v=16"></script>
-<script src="assets/dashboard.js?v=17"></script>
+<script src="assets/i18n-hardened.js?v=24"></script>
+<script src="assets/auth-hardened.js?v=14"></script>
+<script src="assets/store-hardened.js?v=17"></script>
+<script src="assets/dashboard-hardened.js?v=18"></script>
 </body>
 </html>
