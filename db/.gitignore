@@ -4,6 +4,8 @@
 .env.local
 local/.env.local
 local/node_modules/
+local/.dev-cert.pem
+local/.dev-key.pem
 .pgdata/
 
 # Live data: exported on demand, never committed (the repo is public and the

@@ -1,0 +1,13 @@
+const BASE='http://localhost:8091';
+const puppeteer=(await import('puppeteer-core')).default;
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage(); await p.setViewport({width:390,height:844});
+p.on('console',m=>console.log('console:',m.type(),m.text().slice(0,200)));
+p.on('requestfailed',r=>console.log('reqfail:',r.url().slice(0,120),r.failure()?.errorText));
+p.on('response',r=>{const u=r.url(); if(/rest|storage|rpc/.test(u)) console.log('resp:',r.status(),u.slice(0,120));});
+await p.goto(`${BASE}/index.html?t=hi7aadrz`,{waitUntil:'networkidle2',timeout:30000}).catch(e=>console.log('goto:',e.message));
+await new Promise(r=>setTimeout(r,4000));
+console.log('title:', await p.title());
+console.log('body:', (await p.evaluate(()=>document.body.innerText)).slice(0,200).replace(/\n/g,' | '));
+await p.screenshot({path:'/tmp/v.png'});
+await b.close();

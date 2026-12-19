@@ -47,6 +47,53 @@ Images: copy `data/files/tours` to the volume mounted at `STORAGE_DIR`.
 - sign in with an account that exists in the export
 - run `tests/api.mjs` against the new base with that deployment's keys
 
+## 4b. The CSP allowlist, per page
+
+Every page hard-codes the Supabase host in its own meta tag:
+
+```
+connect-src 'self' https://aletokqglmxedwxtmbco.supabase.co;
+img-src 'self' data: blob: https://aletokqglmxedwxtmbco.supabase.co
+```
+
+`index.html`, `login.html`, `dashboard.html`, `admin.html` and `activate.html`
+each carry their own copy. If the pages and the API are on the same origin,
+`'self'` covers it and nothing needs editing. If they are on different hosts,
+every one of those tags must name the API origin, or the browser blocks the
+request and nothing appears in any server log — a move that looks finished and
+silently is not.
+
+`local/gateway.mjs` does this for a local run: it serves the pages with the
+host swapped to `PUBLIC_BASE`, from the same value that fills `config.js`. The
+files in the repository keep the production allowlist.
+
+## 4c. https, not http
+
+`store-hardened.js` refuses to sign or load an image whose URL is not `https:`
+or not on the configured API origin. A stack served over plain http therefore
+shows a tour whose panorama never appears. The local runner serves TLS with a
+throwaway certificate (`local/.dev-cert.pem`, made by `tests/run-tests.sh`, and
+`--ignore-certificate-errors` in the test browser). On a server the TLS
+terminator in front of the gateway does the same job for real.
+
+## 4d. The asset origin inside the database
+
+`ows_private.tour_asset_url()` used to hard-code the Supabase storage URL; the
+storage signing rules compare image paths against it. In this copy it reads the
+`app.storage_public_base` setting, which `scripts/import.sh` sets per
+environment, and `import.sh` rewrites the asset URLs already stored inside
+`tours.data` and `companies.logo_url`. Set it to the new host's
+`/storage/v1/object/public/tours/` before importing, or the signing rules will
+not recognise the company's own images.
+
+## 4e. Check it in a real browser
+
+Not with curl. Open a published tour, start the walkthrough, switch a room from
+the map, and keep the console open: a CSP violation is the failure mode that
+looks like success everywhere else. `tests/e2e.mjs` does exactly this — it fails
+on any Content Security Policy message, on a panorama that does not render, and
+on a room switch that does not move.
+
 ## 5. Point the app at it
 
 The app reads `window.TS_CONFIG` from `assets/config.js`. Two ways:

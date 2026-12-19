@@ -33,7 +33,10 @@ const browser = await puppeteer.launch({
     // the editor renders panoramas with WebGL; headless Chrome needs the software renderer
     '--use-gl=angle',
     '--use-angle=swiftshader',
-    '--enable-unsafe-swiftshader'
+    '--enable-unsafe-swiftshader',
+    // the local stack is served over a self-signed certificate (the frontend
+    // refuses to load images over plain http)
+    '--ignore-certificate-errors'
   ]
 });
 const page = await browser.newPage();
@@ -43,6 +46,11 @@ page.on('response', (r) => {
   if (/\/storage\/v1\//.test(r.url())) imageResponses.push({ url: r.url(), status: r.status() });
 });
 page.on('pageerror', (e) => console.log('  page error:', e.message));
+const cspViolations = [];
+page.on('console', (m) => {
+  const t = m.text();
+  if (/Content Security Policy/i.test(t)) cspViolations.push(t.slice(0, 200));
+});
 
 const stamp = Date.now();
 const email = `e2e-${stamp}@example.test`;
@@ -127,6 +135,43 @@ try {
   await new Promise((r) => setTimeout(r, 4000));
   const signedOk = shots.filter((r) => r.status === 200 && /object\/(sign|public|authenticated)/.test(r.url));
   check('visitor page loads its images from our storage', signedOk.length > 0, `${signedOk.length} of ${shots.length} image responses`);
+  check('no Content Security Policy violations on the studio pages', cspViolations.length === 0, cspViolations.join(' | '));
+
+  // a room switch: open the map, jump to another room, expect another image
+  // the walkthrough has to be started before rooms can be switched
+  await viewer.evaluate(() => {
+    const start = document.querySelector('#v-start');
+    if (start && start.offsetParent !== null) start.click();
+  });
+  await new Promise((r) => setTimeout(r, 1500));
+
+  const before = shots.length;
+  const switched = await viewer.evaluate(() => {
+    const btn = document.querySelector('#v-map-btn');
+    if (btn) btn.click();
+    const nodes = [...document.querySelectorAll('#v-map-nodes .map-node')];
+    const target = nodes.find((n) => !n.classList.contains('on'));
+    if (!target) return null;
+    const name = target.textContent.trim();
+    target.click();
+    return name;
+  });
+  await new Promise((r) => setTimeout(r, 4000));
+  // the viewer's own state is the proof: reopen the map and read where it says
+  // we are. A new image request is not the signal — a tour signs its rooms up
+  // front, so a switch can reuse one.
+  const roomNow = await viewer.evaluate(() => {
+    const btn = document.querySelector('#v-map-btn');
+    if (btn) btn.click();
+    return (document.querySelector('#v-map-here') || {}).textContent || '';
+  });
+  check('the viewer moved to the room that was picked', !!switched && roomNow.includes(switched), `picked "${switched}", map says "${roomNow.trim()}"`);
+  const afterSwitch = await viewer.evaluate(() => {
+    const img = document.querySelector('img[src*="storage"]');
+    return img ? img.naturalWidth : ((document.querySelector('canvas') || {}).width || 0);
+  });
+  check('the panorama is still rendered after the switch', afterSwitch > 100, `width ${afterSwitch}`);
+
   const rendered = await viewer.evaluate(() => {
     const img = document.querySelector('img[src*="storage"]');
     if (img) return { tag: 'img', w: img.naturalWidth, h: img.naturalHeight };

@@ -9,6 +9,7 @@
 // The app needs no code change: assets/config.js is served from here with the
 // local URL and key, while the copy in the repo keeps pointing at Supabase.
 import http from 'node:http';
+import https from 'node:https';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,9 @@ const JWT_SECRET = process.env.JWT_SECRET || '';
 const ANON_KEY = process.env.ANON_KEY || '';
 const DATABASE_URL = process.env.DATABASE_URL || 'postgres://postgres:postgres@127.0.0.1:54329/postgres';
 const PUBLIC_BASE = process.env.PUBLIC_BASE || `http://localhost:${PORT}`;
+const TLS_CERT = process.env.TLS_CERT || '';
+const TLS_KEY = process.env.TLS_KEY || '';
+const ORIGIN = new URL(PUBLIC_BASE).origin;
 
 if (!JWT_SECRET || !ANON_KEY) {
   console.error('gateway: JWT_SECRET and ANON_KEY are required (see local/.env.local)');
@@ -81,6 +85,15 @@ function proxy(req, res, target, stripPrefix) {
   });
 }
 
+/* The pages carry their own Content-Security-Policy meta tag, and every one of
+   them names the Supabase project as the allowed API/image host. Serving them
+   from here, the tag is rewritten to this deployment's origin from the same one
+   value that fills config.js, so a local run has a local allowlist and the
+   files in the repository keep the production one. */
+function rewriteCsp(html) {
+  return html.replace(/https:\/\/[a-z0-9-]+\.supabase\.co/gi, ORIGIN);
+}
+
 async function serveStatic(req, res, url) {
   if (url.pathname === '/assets/config.js') {
     const body = `/* served by the local gateway: same app, our own database */\nwindow.TS_CONFIG = ${JSON.stringify(
@@ -102,6 +115,11 @@ async function serveStatic(req, res, url) {
     const stat = await fs.stat(abs);
     if (stat.isDirectory()) return serveStatic(req, res, new URL(`${url.pathname.replace(/\/?$/, '/')}index.html`, url));
     const ext = path.extname(abs).toLowerCase();
+    if (ext === '.html') {
+      const html = rewriteCsp(await fs.readFile(abs, 'utf8'));
+      res.writeHead(200, { 'content-type': MIME['.html'], 'content-length': Buffer.byteLength(html), 'cache-control': 'no-store' });
+      return res.end(html);
+    }
     res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream', 'content-length': stat.size, 'cache-control': 'no-store' });
     res.end(await fs.readFile(abs));
   } catch {
@@ -110,7 +128,7 @@ async function serveStatic(req, res, url) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
+const handler = async (req, res) => {
   const url = new URL(req.url, PUBLIC_BASE);
   try {
     if (url.pathname.startsWith('/rest/v1')) return proxy(req, res, REST_TARGET, '/rest/v1');
@@ -126,10 +144,15 @@ const server = http.createServer(async (req, res) => {
       res.end();
     }
   }
-});
+};
+
+const server = TLS_CERT && TLS_KEY
+  ? https.createServer({ cert: await fs.readFile(TLS_CERT), key: await fs.readFile(TLS_KEY) }, handler)
+  : http.createServer(handler);
 
 process.on('unhandledRejection', (err) => console.error('gateway: unhandled rejection -', err && err.message));
 
 server.listen(PORT, () => {
-  console.log(`gateway: http://localhost:${PORT}  (rest -> ${REST_TARGET}, auth -> ${AUTH_TARGET}, storage -> ${STORAGE_DIR})`);
+  const scheme = TLS_CERT && TLS_KEY ? 'https' : 'http';
+  console.log(`gateway: ${scheme}://localhost:${PORT}  (rest -> ${REST_TARGET}, auth -> ${AUTH_TARGET}, storage -> ${STORAGE_DIR})`);
 });

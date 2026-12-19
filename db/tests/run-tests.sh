@@ -9,8 +9,20 @@ ROOT="$PWD"
 TEST_DB="${TEST_DB:-tsdb_test}"
 AUTH_PORT="${AUTH_PORT:-54332}"; REST_PORT="${REST_PORT:-54333}"; GATE_PORT="${GATE_PORT:-8091}"
 DSN="postgres://${PGUSER}@${PGHOST}:${PGPORT}/${TEST_DB}"
-BASE="http://localhost:${GATE_PORT}"
+BASE="https://localhost:${GATE_PORT}"
 set -a; . local/.env.local; set +a
+
+# The hardened frontend refuses to load images over plain http, so the local
+# stack is served over TLS with a throwaway certificate.
+CERT="$ROOT/local/.dev-cert.pem"; KEY="$ROOT/local/.dev-key.pem"
+if [ ! -s "$CERT" ] || [ ! -s "$KEY" ]; then
+  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost" \
+    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
+    -keyout "$KEY" -out "$CERT" >/dev/null 2>&1
+  echo "made a local certificate in local/"
+fi
+# test-only: the certificate above is self-signed
+export NODE_TLS_REJECT_UNAUTHORIZED=0
 
 echo "building ${TEST_DB}"
 "${PSQL:-psql}" "postgres://${PGUSER}@${PGHOST}:${PGPORT}/postgres" \
@@ -32,12 +44,13 @@ PGRST_DB_URI="postgres://authenticator:${AUTHENTICATOR_PASSWORD:-local-dev-authe
 PGRST_PID=$!
 PORT="$GATE_PORT" AUTH_TARGET="http://127.0.0.1:${AUTH_PORT}" REST_TARGET="http://127.0.0.1:${REST_PORT}" \
   SITE_DIR="$ROOT/.." STORAGE_DIR="$ROOT/data/files" JWT_SECRET="$JWT_SECRET" ANON_KEY="$ANON_KEY" \
-  DATABASE_URL="$DSN" PUBLIC_BASE="$BASE" node local/gateway.mjs >/tmp/ts-gateway.log 2>&1 &
+  DATABASE_URL="$DSN" PUBLIC_BASE="$BASE" TLS_CERT="$CERT" TLS_KEY="$KEY" \
+  node local/gateway.mjs >/tmp/ts-gateway.log 2>&1 &
 GATE_PID=$!
 trap 'kill $GOTRUE_PID $PGRST_PID $GATE_PID 2>/dev/null || true' EXIT
 
 for i in $(seq 1 40); do
-  if curl -sf -m 1 "$BASE/rest/v1/company_brand?select=slug&limit=1" -H "apikey: $ANON_KEY" >/dev/null; then break; fi
+  if curl -sfk -m 1 "$BASE/rest/v1/company_brand?select=slug&limit=1" -H "apikey: $ANON_KEY" >/dev/null; then break; fi
   sleep 0.5
 done
 
