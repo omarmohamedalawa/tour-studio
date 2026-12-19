@@ -161,11 +161,9 @@ const overview = await req('/rest/v1/rpc/admin_overview', { method: 'POST', toke
 const row = Array.isArray(overview.data) && overview.data.find((r) => r.company_id === userId);
 check('operator sees the console with the new company', overview.status === 200 && !!row, `status ${overview.status}`);
 check('console counts the tour and its rooms', !!row && Number(row.tours) === 1 && Number(row.rooms) === 1, row ? `tours ${row.tours} rooms ${row.rooms}` : 'no row');
-// Known gap, carried from the live project: admin_overview() counts bytes for
-// objects named "<tour id>/...", while the studio now uploads to
-// "<company id>/tours/<tour id>/...", so the console reports 0 bytes for new
-// uploads. Copied faithfully rather than silently "fixed" here.
-check('console returns a byte count', !!row && row.bytes !== undefined && row.bytes !== null, row ? `bytes ${row.bytes}` : 'no row');
+// migration 007: the console counts uploads made with the current path
+// (<company id>/tours/<tour id>/...), not only the old "<tour id>/..." layout.
+check('console sums image bytes for a new upload', !!row && Number(row.bytes) > 0, row ? `bytes ${row.bytes}` : 'no row');
 
 // 8. session refresh and password sign-in
 const refreshed = await req('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: signup.data.refresh_token } });

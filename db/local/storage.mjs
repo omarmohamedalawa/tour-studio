@@ -163,6 +163,39 @@ export function createStorage({ pool, secret, filesDir }) {
       }
     }
 
+    // POST /storage/v1/object/list/<bucket> — the app does not list, but the
+    // endpoint exists on Supabase and answers [] to anyone who may not select
+    // from storage.objects. Same here: only the owner sees their own objects.
+    if (mode === 'list' && req.method === 'POST') {
+      const bucket = decode(rest[2] || '');
+      if (!claims || claims.role !== 'authenticated' || !claims.sub) return json(res, 200, []);
+      let prefix = '';
+      let limit = 100;
+      try {
+        const body = JSON.parse((await readBody(req)).toString('utf8') || '{}');
+        prefix = String(body.prefix || '');
+        limit = Math.min(Number(body.limit) || 100, 1000);
+      } catch {}
+      const rows = await pool.query(
+        'select name, metadata, created_at, updated_at, last_accessed_at from storage.objects where bucket_id = $1 and name like $2 order by name limit $3',
+        [bucket, `${prefix}%`, limit]
+      );
+      const visible = [];
+      for (const r of rows.rows) {
+        if (await isOwner(claims, r.name)) {
+          visible.push({
+            name: r.name,
+            id: null,
+            updated_at: r.updated_at,
+            created_at: r.created_at,
+            last_accessed_at: r.last_accessed_at,
+            metadata: r.metadata
+          });
+        }
+      }
+      return json(res, 200, visible);
+    }
+
     // POST/PUT /storage/v1/object/<bucket>/<name>
     if (rest.length >= 4 && (req.method === 'POST' || req.method === 'PUT')) {
       const bucket = decode(rest[1]);

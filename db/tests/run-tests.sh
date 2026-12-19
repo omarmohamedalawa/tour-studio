@@ -42,3 +42,5 @@ for i in $(seq 1 40); do
 done
 
 BASE="$BASE" ANON_KEY="$ANON_KEY" SERVICE_KEY="$SERVICE_KEY" TEST_DSN="$DSN" PSQL="${PSQL:-psql}" node tests/api.mjs
+echo
+BASE="$BASE" ANON_KEY="$ANON_KEY" node tests/isolation.mjs

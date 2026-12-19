@@ -22,7 +22,7 @@ run() { "$PSQL" "$TARGET_DSN" -v ON_ERROR_STOP=1 -q -f "$1"; }
 
 echo "1/4  roles, schemas, functions, policies"
 for f in migrations/001_roles.sql migrations/002_auth_schema.sql migrations/003_storage_schema.sql \
-         migrations/004_public_schema.sql migrations/005_ows_private.sql migrations/006_grants.sql; do
+         migrations/004_public_schema.sql migrations/005_ows_private.sql migrations/006_grants.sql migrations/007_fix_admin_overview.sql; do
   echo "     $f"
   run "$f"
 done

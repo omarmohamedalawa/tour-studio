@@ -210,6 +210,15 @@ begin
 end $$;
 
 --
+-- Name: serialize_existing_tour_quota(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.serialize_existing_tour_quota() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO ''
+    AS $$ begin if new.owner_id is not null and (auth.uid() is null or auth.uid()=new.owner_id) then perform 1 from public.companies where id=new.owner_id for update; end if; return new; end; $$;
+
+--
 -- Name: companies; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -287,6 +296,12 @@ ALTER TABLE ONLY public.operator_users
 
 ALTER TABLE ONLY public.tours
     ADD CONSTRAINT tours_pkey PRIMARY KEY (id);
+
+--
+-- Name: tours a_tours_lock_quota; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER a_tours_lock_quota BEFORE INSERT ON public.tours FOR EACH ROW EXECUTE FUNCTION public.serialize_existing_tour_quota();
 
 --
 -- Name: companies companies_protect_plan; Type: TRIGGER; Schema: public; Owner: -
@@ -473,6 +488,12 @@ GRANT ALL ON FUNCTION public.operator_mfa_status() TO authenticated;
 
 GRANT ALL ON FUNCTION public.plan_limits(p_plan text) TO anon;
 GRANT ALL ON FUNCTION public.plan_limits(p_plan text) TO authenticated;
+
+--
+-- Name: FUNCTION serialize_existing_tour_quota(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.serialize_existing_tour_quota() FROM PUBLIC;
 
 --
 -- Name: TABLE companies; Type: ACL; Schema: public; Owner: -
