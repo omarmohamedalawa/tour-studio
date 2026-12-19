@@ -4,30 +4,19 @@
 (function () {
   function cfg() { return window.TS_CONFIG || {}; }
 
-  function override() {
-    try { return new URLSearchParams(location.search).get('store'); } catch (e) { return null; }
-  }
-
-  function base() {
-    var o = override();
-    if (o) return String(o).replace(/\/+$/, '');
-    var stored = null;
-    try { stored = localStorage.getItem('TS_STORE_URL'); } catch (e) {}
-    return String(stored || cfg().supabaseUrl || '').replace(/\/+$/, '');
-  }
-
-  function key() {
-    if (override()) return 'mock-anon-key';
-    var stored = null;
-    try { stored = localStorage.getItem('TS_STORE_KEY'); } catch (e) {}
-    return String(stored || cfg().anonKey || '');
-  }
+  // Deployment configuration is the sole source of the Supabase origin and key.
+  // Location and local storage must never choose where user credentials go.
+  function base() { return String(cfg().supabaseUrl || '').replace(/\/+$/, ''); }
+  function key() { return String(cfg().anonKey || ''); }
 
   function bucket() { return cfg().bucket || 'tours'; }
   function table() { return cfg().table || 'tours'; }
   /* signed image URLs, kept for the life of the page */
   var signed = {};
   var SIGN_SECONDS = 3600;
+  function isViewerPage() {
+    return !!new URLSearchParams(window.location ? window.location.search : location.search).get('t');
+  }
   function authToken() { return (window.TS && TS.auth && TS.auth.token && TS.auth.token()) || null; }
 
   function headers(extra) {
@@ -37,15 +26,13 @@
     return h;
   }
 
-  /* A published tour is public, so a lapsed session must never be able to hide
-     one: any read the visitor's token is refused for is retried with the
-     publishable key alone. */
+  /* Published viewer requests always run as a visitor, even when the browser
+     also has a studio or operator session. */
   function pubHeaders(extra) {
     var h = { apikey: key(), Authorization: 'Bearer ' + key() };
     if (extra) Object.keys(extra).forEach(function (k) { h[k] = extra[k]; });
     return h;
   }
-  function refused(res) { return res && (res.status === 401 || res.status === 403); }
 
   var MESSAGES = [
     [/NOT_ADMIN/, function () { return TS.t('err.denied'); }],
@@ -83,7 +70,7 @@
     opts = opts || {};
     return fetch(base() + '/rest/v1/' + path, {
       method: opts.method || 'GET',
-      headers: headers(opts.headers),
+      headers: opts.publicOnly ? pubHeaders(opts.headers) : headers(opts.headers),
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       /* a disabled company must stop serving at once, so never read a cached row */
       cache: 'no-store'
@@ -102,11 +89,7 @@
       var url = base() + '/rest/v1/rpc/get_published_tour';
       var body = JSON.stringify({ p_id: id });
       function attempt(h) { return fetch(url, { method: 'POST', headers: h, body: body }); }
-      return attempt(headers({ 'content-type': 'application/json' })).then(function (res) {
-        /* a lapsed token must not hide a public tour */
-        if (refused(res)) return attempt(pubHeaders({ 'content-type': 'application/json' }));
-        return res;
-      }).then(function (res) {
+      return attempt(pubHeaders({ 'content-type': 'application/json' })).then(function (res) {
         return json(res, TS.t('err.load'));
       }).then(function (rows) { return (rows && rows[0]) || null; });
     },
@@ -114,20 +97,23 @@
     /* The bucket is private, so an image URL is turned into a short-lived signed
        URL before anything loads it. If signing is refused the original URL is
        returned, which is what a public bucket needs. */
-    signImage: function (url) {
+    signImage: function (url, publicOnly) {
       if (!url) return Promise.resolve(url);
+      publicOnly = publicOnly || isViewerPage();
       var m = String(url).match(/\/storage\/v1\/object\/public\/([^\/]+)\/(.+)$/);
       if (!m) return Promise.resolve(url);
       var b = m[1];
       var path = m[2].split('?')[0];
-      var id = b + '/' + path;
+      var id = (publicOnly ? 'public:' : 'member:') + b + '/' + path;
       var hit = signed[id];
       if (hit && hit.until > Date.now()) return Promise.resolve(hit.url);
       var encoded = path.split('/').map(encodeURIComponent).join('/');
       var signUrl = base() + '/storage/v1/object/sign/' + b + '/' + encoded;
       var signBody = JSON.stringify({ expiresIn: SIGN_SECONDS });
       function attempt(h) { return fetch(signUrl, { method: 'POST', headers: h, body: signBody }); }
-      return attempt(headers({ 'content-type': 'application/json' })).then(function (res) {
+      var h = { 'content-type': 'application/json' };
+      return attempt(publicOnly ? pubHeaders(h) : headers(h)).then(function (res) {
+        if (publicOnly) return res;
         /* storage answers a lapsed token with 400 InvalidJWT, not only 401: a
            public tour image is still signed with the publishable key alone */
         if (res.ok) return res;
@@ -254,7 +240,7 @@
     },
 
     getBrand: function (slug) {
-      return rest('company_brand?slug=eq.' + encodeURIComponent(slug) + '&select=slug,name,logo_url&limit=1')
+      return rest('company_brand?slug=eq.' + encodeURIComponent(slug) + '&select=slug,name,logo_url&limit=1', { publicOnly: true })
         .then(function (res) { return json(res, TS.t('err.brand')); })
         .then(function (rows) { return (rows && rows[0]) || null; });
     },
