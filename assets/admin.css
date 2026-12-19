@@ -186,3 +186,15 @@ html[data-theme="light"] .lockup-logo--light { display: block; }
 .card .admin-name { margin-bottom: 6px; }
 .account-tours .admin-tours { border-top: 0; padding-top: 4px; margin-top: 4px; }
 .account-tours .hint { margin: 0 0 6px; }
+
+/* ---------- the bar on a phone ----------
+   The site drops its word beside the mark when the bar gets tight, and keeps
+   the controls it needs. The console does the same: the mark, the theme, the
+   language and sign out stay; the word and the refresh button go, because a
+   reload does the same job and the bar must not clip. */
+@media (max-width: 620px) {
+  .lockup-word { display: none; }
+  #btn-refresh { display: none; }
+  .hdr__brand { min-width: 0; }
+  .lockup-logo { height: 30px; }
+}
