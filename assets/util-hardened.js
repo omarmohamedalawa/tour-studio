@@ -93,7 +93,7 @@
     if (aframePromise) return aframePromise;
     aframePromise = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/aframe@1.7.0/dist/aframe.min.js';
+      s.src = 'assets/aframe-1.7.0.min.js';
       s.integrity = 'sha384-mzEldVf82LXCZ7TOokas1koqdfQw19mpQnDHzgbu5IAPbBMSMqeIBZwCxF5KlnAq';
       s.crossOrigin = 'anonymous';
       s.onload = function () { registerComponents(); resolve(window.AFRAME); };
