@@ -353,6 +353,15 @@ body { overflow: hidden; }
 #editor-room-name { font-size: 16px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .editor-sub { font-size: var(--label-size); letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.editor-img-error {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 25; max-width: 84vw; padding: 18px 20px; border-radius: var(--radius);
+  background: rgba(12,12,14,.92); border: 1px solid rgba(226,193,120,.5);
+  color: var(--on-photo); text-align: center; font-size: 14px; line-height: 1.5;
+}
+.editor-img-error p { margin: 0 0 10px; }
+.editor-img-error .editor-img-detail { font-size: 12px; color: var(--muted); word-break: break-word; }
+.editor-img-error[hidden] { display: none; }
 .editor-hint {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);

@@ -673,7 +673,7 @@
       var sky = TS.$('#ed-sky');
       sky.setAttribute('rotation', '0 ' + (room.view || 0) + ' 0');
       /* the bucket is private: sign the render before the scene loads it */
-      TS.store.signImage(room.url).then(function (src) { if (src) sky.setAttribute('tex-src', src); });
+      loadRoomImage(sky, room);
       renderMarkers();
       /* a room still carrying its file name opens with the name ready to type
          over: focus and select, so one keystroke replaces it */
@@ -682,6 +682,52 @@
       TS.toast(TS.t('t.viewer_failed'));
       TS.$('#editor').hidden = true;
     });
+  }
+
+  /* A room image can fail three ways: the URL never resolves (no signed link,
+     a dead blob from a cleared draft), the browser refuses the request, or the
+     texture never reaches the material. All three used to end as a black scene
+     with no explanation, which reads as "the studio is broken". Now the room
+     either renders or says what happened and offers a retry. */
+  function hideRoomImageError() {
+    var box = TS.$('#ed-img-error');
+    if (box) box.hidden = true;
+  }
+
+  function roomImageError(detail, retry) {
+    var host = TS.$('#editor');
+    if (!host) return;
+    var box = TS.$('#ed-img-error');
+    if (!box) {
+      box = TS.el('div', { id: 'ed-img-error', class: 'editor-img-error' });
+      host.appendChild(box);
+    }
+    box.innerHTML = '';
+    box.appendChild(TS.el('p', { text: TS.t('ed.img_failed') }));
+    if (detail) box.appendChild(TS.el('p', { class: 'editor-img-detail', text: String(detail) }));
+    var btn = TS.el('button', { class: 'btn gold sm', type: 'button', text: TS.t('ed.img_retry') });
+    btn.addEventListener('click', function () { box.hidden = true; retry(); });
+    box.appendChild(btn);
+    box.hidden = false;
+  }
+
+  function loadRoomImage(sky, room) {
+    if (!sky || !room) return;
+    hideRoomImageError();
+    sky.addEventListener('tex-error', onTexError);
+    function onTexError() {
+      roomImageError('', function () { loadRoomImage(sky, room); });
+    }
+    function retrySign() {
+      roomImageError(TS.t('ed.img_retry_hint'), function () { loadRoomImage(sky, room); });
+    }
+    if (!room.url) return retrySign();
+    var pending;
+    try { pending = TS.store.signImage(room.url); } catch (e) { return retrySign(); }
+    Promise.resolve(pending).then(function (src) {
+      if (!src) return retrySign();
+      sky.setAttribute('tex-src', src);
+    }).catch(function () { retrySign(); });
   }
 
   function refreshEditorHeader() {

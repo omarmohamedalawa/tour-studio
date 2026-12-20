@@ -60,15 +60,28 @@
         this.current = url;
         var el = this.el;
         var self = this;
-        var img = new Image();
-        /* cross-origin images need CORS mode or WebGL refuses to upload them;
-           blob URLs from the uploader must stay untouched. */
-        if (/^https?:/i.test(url)) img.crossOrigin = 'anonymous';
-        img.decoding = 'async';
-        img.onload = function () {
+        /* A texture built from an image the browser has not finished decoding
+           uploads as an empty (black) texture in Safari, so wait for decode()
+           before handing the image to three. */
+        function ready(img) {
+          if (img.decode) return img.decode().catch(function () {});
+          return Promise.resolve();
+        }
+        function apply(img) {
           if (self.current !== url) return;
-          var matComp = el.components.material;
-          if (!matComp || !matComp.material) return;
+          var matComp = el.components && el.components.material;
+          if (!matComp || !matComp.material) {
+            /* the material component is not up yet: wait for the entity and try
+               once more instead of leaving the sky black forever */
+            if (!self.waiting) {
+              self.waiting = true;
+              el.addEventListener('loaded', function () {
+                self.waiting = false;
+                apply(img);
+              }, { once: true });
+            }
+            return;
+          }
           var THREE = AFRAME.THREE;
           var tex = new THREE.Texture(img);
           if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -80,8 +93,19 @@
           if (m.color) m.color.set('#FFFFFF');
           m.needsUpdate = true;
           el.emit('tex-loaded');
+        }
+        var img = new Image();
+        /* cross-origin images need CORS mode or WebGL refuses to upload them;
+           blob URLs from the uploader must stay untouched. */
+        if (/^https?:/i.test(url)) img.crossOrigin = 'anonymous';
+        img.decoding = 'async';
+        img.onload = function () {
+          ready(img).then(function () { apply(img); });
         };
-        img.onerror = function () { el.emit('tex-error'); };
+        img.onerror = function () {
+          if (self.current !== url) return;
+          el.emit('tex-error', { url: url });
+        };
         img.src = url;
       }
     });
