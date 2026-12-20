@@ -51,12 +51,11 @@ if (LIVE) {
   check('anonymous cannot read the old admin list', denied(admins), `status ${admins.status}`);
 
   const brand = await req('/rest/v1/company_brand?select=*&limit=3');
-  const fields = brand.data && brand.data[0] ? Object.keys(brand.data[0]).sort().join(',') : '';
-  check('brand view exposes only brand fields', brand.status === 200 && !/email|id|plan|status/.test(fields), fields);
+  check('anonymous cannot read the brand view', brand.status >= 400, `status ${brand.status}`);
 
-  const pub = await req('/rest/v1/rpc/get_published_tour', { method: 'POST', body: { p_id: published } });
+  const pub = await req('/rest/v1/rpc/get_public_tour_v2', { method: 'POST', body: { p_id: published } });
   check('a published tour is readable by id', pub.status === 200 && Array.isArray(pub.data) && pub.data.length === 1, `status ${pub.status}`);
-  const unknown = await req('/rest/v1/rpc/get_published_tour', { method: 'POST', body: { p_id: 'nothin9x' } });
+  const unknown = await req('/rest/v1/rpc/get_public_tour_v2', { method: 'POST', body: { p_id: 'nothin9x' } });
   check('an unknown id returns nothing', unknown.status === 200 && unknown.data.length === 0, `status ${unknown.status}`);
 
   const overview = await req('/rest/v1/rpc/admin_overview', { method: 'POST', body: {} });
@@ -106,7 +105,9 @@ const B = await account('tenant-b');
 console.log(`two companies: A ${A.slug}, B ${B.slug}\n`);
 
 async function makeTour(owner, suffix, published) {
-  const id = `${suffix}${stamp.toString(36).slice(-5)}`;
+  // tour ids are 8 lowercase characters — the public viewer document only
+  // answers for ids of that shape (^[a-z0-9]{8}$), same as the app's TS.uid(8)
+  const id = (suffix[0] + Math.random().toString(36).slice(2, 9)).slice(0, 8);
   const path = `${owner.id}/tours/${id}/room.jpg`;
   await req(`/storage/v1/object/tours/${path}`, { method: 'POST', token: owner.token, body: jpeg, raw: true, headers: { 'content-type': 'image/jpeg', 'x-upsert': 'true' } });
   const img = `${BASE}/storage/v1/object/public/tours/${path}`;
@@ -133,7 +134,7 @@ const bReadsCompany = await req(`/rest/v1/companies?id=eq.${A.id}&select=id,name
 check("B cannot read A's company", bReadsCompany.status === 200 && bReadsCompany.data.length === 0, `n=${bReadsCompany.data && bReadsCompany.data.length}`);
 
 const bBrand = await req(`/rest/v1/company_brand?slug=eq.${A.slug}&select=*`, { token: B.token });
-check('brand view gives no ids, emails or plans', bBrand.status === 200 && bBrand.data.every((r) => !('id' in r) && !('email' in r) && !('plan' in r)), JSON.stringify(bBrand.data));
+check("B cannot read A's brand row directly", bBrand.status >= 400 || (Array.isArray(bBrand.data) && bBrand.data.length === 0), `status ${bBrand.status}`);
 
 // --- writes
 await req(`/rest/v1/tours?id=eq.${pubA.id}`, { method: 'PATCH', token: B.token, body: { title: 'owned by B' }, headers: { prefer: 'return=minimal' } });
@@ -177,8 +178,10 @@ const stillActive = await req(`/rest/v1/companies?id=eq.${A.id}&select=status`, 
 check("A's company was not disabled by B", stillActive.data[0] && stillActive.data[0].status === 'active', JSON.stringify(stillActive.data));
 
 // --- anonymous surface
-const anonReads = await req('/rest/v1/rpc/get_published_tour', { method: 'POST', body: { p_id: pubA.id } });
+const anonReads = await req('/rest/v1/rpc/get_public_tour_v2', { method: 'POST', body: { p_id: pubA.id } });
 check('a visitor reads a published tour by id', anonReads.status === 200 && anonReads.data.length === 1, `status ${anonReads.status}`);
+const dto = anonReads.data && anonReads.data[0] ? Object.keys(anonReads.data[0]).sort().join(',') : '';
+check('the public document carries no owner, email or plan', !!dto && !/owner|email|plan|slug|credits/.test(dto), dto);
 const anonLists = await req('/rest/v1/tours?select=id&limit=5');
 check('a visitor cannot list tours', anonLists.status >= 400, `status ${anonLists.status}`);
 const anonCompanies = await req('/rest/v1/companies?select=id&limit=5');
@@ -192,11 +195,11 @@ check('a visitor cannot list storage', anonListsStorage.status === 200 && Array.
 
 // --- the link stops working
 await req(`/rest/v1/tours?id=eq.${pubA.id}`, { method: 'PATCH', token: A.token, body: { published: false }, headers: { prefer: 'return=minimal' } });
-const afterUnpublish = await req('/rest/v1/rpc/get_published_tour', { method: 'POST', body: { p_id: pubA.id } });
+const afterUnpublish = await req('/rest/v1/rpc/get_public_tour_v2', { method: 'POST', body: { p_id: pubA.id } });
 check('unpublishing stops the link working', afterUnpublish.status === 200 && afterUnpublish.data.length === 0, `n=${afterUnpublish.data && afterUnpublish.data.length}`);
 
 await req(`/rest/v1/tours?id=eq.${pubA.id}`, { method: 'DELETE', token: A.token, headers: { prefer: 'return=minimal' } });
-const afterDelete = await req('/rest/v1/rpc/get_published_tour', { method: 'POST', body: { p_id: pubA.id } });
+const afterDelete = await req('/rest/v1/rpc/get_public_tour_v2', { method: 'POST', body: { p_id: pubA.id } });
 check('deleting stops the link working', afterDelete.status === 200 && afterDelete.data.length === 0, `n=${afterDelete.data && afterDelete.data.length}`);
 
 // --- accounts

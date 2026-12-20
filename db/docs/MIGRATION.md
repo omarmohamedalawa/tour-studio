@@ -41,7 +41,10 @@ Images: copy `data/files/tours` to the volume mounted at `STORAGE_DIR`.
 
 ## 4. Prove it before touching the live site
 
-- `curl https://tours.example.com/rest/v1/company_brand?select=slug`
+- `curl -X POST https://tours.example.com/rest/v1/rpc/get_public_tour_v2 \
+     -H 'content-type: application/json' -d '{"p_id":"<a published tour id>"}'`
+  (the public surface is that one function; the brand view and the tours table
+  are closed to anonymous callers)
 - open `https://tours.example.com/index.html?t=<a published tour id>` and check
   the panorama loads
 - sign in with an account that exists in the export

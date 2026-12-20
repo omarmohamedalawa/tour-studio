@@ -10,6 +10,11 @@ SET check_function_bodies = false;
 --
 
 --
+-- Name: companies; Type: TABLE; Schema: public; Owner: -
+--
+
+
+--
 -- Name: admin_add_credits(uuid, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -42,9 +47,7 @@ begin
     (select count(*) from public.tours t where t.owner_id = c.id)::bigint,
     (select count(*) from public.tours t where t.owner_id = c.id and t.published)::bigint,
     (select coalesce(sum(jsonb_array_length(t.data::jsonb -> 'rooms')), 0) from public.tours t where t.owner_id = c.id)::bigint,
-    (select coalesce(sum(coalesce((o.metadata ->> 'size')::bigint, 0)), 0)
-       from public.tours t join storage.objects o on o.name like t.id || '/%' and o.bucket_id = 'tours'
-      where t.owner_id = c.id)::bigint,
+    ows_private.company_tour_bytes(c.id),
     c.created_at
   from public.companies c join auth.users u on u.id = c.id
   order by c.created_at desc;
@@ -140,20 +143,27 @@ begin
 end $$;
 
 --
+-- Name: get_my_storage_usage(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.get_my_storage_usage() RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$ select to_jsonb(s) from ows_private.my_tour_storage_counts s; $$;
+
+--
+-- Name: get_public_tour_v2(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.get_public_tour_v2(p_id text) RETURNS SETOF jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$ select document from ows_private.viewer_dto where id=p_id; $$;
+
+--
 -- Name: tours; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.tours (
-    id text NOT NULL,
-    title text DEFAULT ''::text NOT NULL,
-    data jsonb NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    owner_id uuid,
-    company_slug text,
-    published boolean DEFAULT true NOT NULL,
-    rooms_count integer
-);
 
 --
 -- Name: get_published_tour(text); Type: FUNCTION; Schema: public; Owner: -
@@ -210,6 +220,15 @@ begin
 end $$;
 
 --
+-- Name: resolve_published_tour_asset(text, text, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.resolve_published_tour_asset(p_tour text, p_room text, p_brand boolean) RETURNS text
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO ''
+    AS $$ select name from ows_private.gateway_authorized_slots where id=p_tour and brand=p_brand and slot is not distinct from p_room limit 1; $$;
+
+--
 -- Name: serialize_existing_tour_quota(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -219,29 +238,9 @@ CREATE FUNCTION public.serialize_existing_tour_quota() RETURNS trigger
     AS $$ begin if new.owner_id is not null and (auth.uid() is null or auth.uid()=new.owner_id) then perform 1 from public.companies where id=new.owner_id for update; end if; return new; end; $$;
 
 --
--- Name: companies; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.companies (
-    id uuid NOT NULL,
-    name text DEFAULT 'My company'::text NOT NULL,
-    slug text NOT NULL,
-    logo_url text,
-    plan text DEFAULT 'free'::text NOT NULL,
-    tour_credits integer DEFAULT 0 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    status text DEFAULT 'active'::text NOT NULL,
-    lang text DEFAULT 'en'::text NOT NULL
-);
-
---
 -- Name: admins; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.admins (
-    email text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
-);
 
 --
 -- Name: company_brand; Type: VIEW; Schema: public; Owner: -
@@ -258,9 +257,6 @@ CREATE VIEW public.company_brand AS
 -- Name: operator_users; Type: TABLE; Schema: public; Owner: -
 --
 
-CREATE TABLE public.operator_users (
-    user_id uuid NOT NULL
-);
 
 --
 -- Name: admins admins_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -308,6 +304,12 @@ CREATE TRIGGER a_tours_lock_quota BEFORE INSERT ON public.tours FOR EACH ROW EXE
 --
 
 CREATE TRIGGER companies_protect_plan BEFORE UPDATE ON public.companies FOR EACH ROW EXECUTE FUNCTION public.protect_company_plan();
+
+--
+-- Name: companies operator_account_audit; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER operator_account_audit AFTER UPDATE OF plan, status, tour_credits ON public.companies FOR EACH ROW EXECUTE FUNCTION ows_private.record_operator_account_change();
 
 --
 -- Name: tours tours_plan_limits; Type: TRIGGER; Schema: public; Owner: -
@@ -412,90 +414,6 @@ GRANT USAGE ON SCHEMA public TO authenticated;
 GRANT USAGE ON SCHEMA public TO service_role;
 
 --
--- Name: FUNCTION admin_add_credits(p_id uuid, p_n integer); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.admin_add_credits(p_id uuid, p_n integer) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.admin_add_credits(p_id uuid, p_n integer) TO authenticated;
-
---
--- Name: FUNCTION admin_overview(); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.admin_overview() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.admin_overview() TO authenticated;
-
---
--- Name: FUNCTION admin_set_company(p_id uuid, p_status text, p_plan text); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.admin_set_company(p_id uuid, p_status text, p_plan text) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.admin_set_company(p_id uuid, p_status text, p_plan text) TO authenticated;
-
---
--- Name: FUNCTION admin_tours(p_owner uuid); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.admin_tours(p_owner uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.admin_tours(p_owner uuid) TO authenticated;
-
---
--- Name: FUNCTION can_write_tour_asset(p_path text); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.can_write_tour_asset(p_path text) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.can_write_tour_asset(p_path text) TO authenticated;
-
---
--- Name: FUNCTION company_active(slug text); Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON FUNCTION public.company_active(slug text) TO anon;
-GRANT ALL ON FUNCTION public.company_active(slug text) TO authenticated;
-
---
--- Name: TABLE tours; Type: ACL; Schema: public; Owner: -
---
-
-GRANT INSERT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE public.tours TO anon;
-GRANT ALL ON TABLE public.tours TO authenticated;
-GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.tours TO service_role;
-
---
--- Name: FUNCTION get_published_tour(p_id text); Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON FUNCTION public.get_published_tour(p_id text) TO anon;
-GRANT ALL ON FUNCTION public.get_published_tour(p_id text) TO authenticated;
-
---
--- Name: FUNCTION is_admin(); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.is_admin() TO authenticated;
-
---
--- Name: FUNCTION operator_mfa_status(); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.operator_mfa_status() FROM PUBLIC;
-GRANT ALL ON FUNCTION public.operator_mfa_status() TO authenticated;
-
---
--- Name: FUNCTION plan_limits(p_plan text); Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON FUNCTION public.plan_limits(p_plan text) TO anon;
-GRANT ALL ON FUNCTION public.plan_limits(p_plan text) TO authenticated;
-
---
--- Name: FUNCTION serialize_existing_tour_quota(); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.serialize_existing_tour_quota() FROM PUBLIC;
-
---
 -- Name: TABLE companies; Type: ACL; Schema: public; Owner: -
 --
 
@@ -534,6 +452,110 @@ GRANT INSERT(logo_url),UPDATE(logo_url) ON TABLE public.companies TO authenticat
 GRANT UPDATE(lang) ON TABLE public.companies TO authenticated;
 
 --
+-- Name: FUNCTION admin_add_credits(p_id uuid, p_n integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_add_credits(p_id uuid, p_n integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_add_credits(p_id uuid, p_n integer) TO authenticated;
+
+--
+-- Name: FUNCTION admin_overview(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_overview() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_overview() TO authenticated;
+
+--
+-- Name: FUNCTION admin_set_company(p_id uuid, p_status text, p_plan text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_set_company(p_id uuid, p_status text, p_plan text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_set_company(p_id uuid, p_status text, p_plan text) TO authenticated;
+
+--
+-- Name: FUNCTION admin_tours(p_owner uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.admin_tours(p_owner uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.admin_tours(p_owner uuid) TO authenticated;
+
+--
+-- Name: FUNCTION can_write_tour_asset(p_path text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.can_write_tour_asset(p_path text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.can_write_tour_asset(p_path text) TO authenticated;
+
+--
+-- Name: FUNCTION company_active(slug text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.company_active(slug text) FROM PUBLIC;
+
+--
+-- Name: FUNCTION get_my_storage_usage(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.get_my_storage_usage() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.get_my_storage_usage() TO authenticated;
+
+--
+-- Name: FUNCTION get_public_tour_v2(p_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.get_public_tour_v2(p_id text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.get_public_tour_v2(p_id text) TO anon;
+GRANT ALL ON FUNCTION public.get_public_tour_v2(p_id text) TO authenticated;
+
+--
+-- Name: TABLE tours; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT INSERT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN,UPDATE ON TABLE public.tours TO anon;
+GRANT ALL ON TABLE public.tours TO authenticated;
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.tours TO service_role;
+
+--
+-- Name: FUNCTION get_published_tour(p_id text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.get_published_tour(p_id text) FROM PUBLIC;
+
+--
+-- Name: FUNCTION is_admin(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.is_admin() TO authenticated;
+
+--
+-- Name: FUNCTION operator_mfa_status(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.operator_mfa_status() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.operator_mfa_status() TO authenticated;
+
+--
+-- Name: FUNCTION plan_limits(p_plan text); Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON FUNCTION public.plan_limits(p_plan text) TO anon;
+GRANT ALL ON FUNCTION public.plan_limits(p_plan text) TO authenticated;
+
+--
+-- Name: FUNCTION resolve_published_tour_asset(p_tour text, p_room text, p_brand boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.resolve_published_tour_asset(p_tour text, p_room text, p_brand boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.resolve_published_tour_asset(p_tour text, p_room text, p_brand boolean) TO service_role;
+
+--
+-- Name: FUNCTION serialize_existing_tour_quota(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.serialize_existing_tour_quota() FROM PUBLIC;
+
+--
 -- Name: TABLE admins; Type: ACL; Schema: public; Owner: -
 --
 
@@ -543,8 +565,6 @@ GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.admins TO service_rol
 -- Name: TABLE company_brand; Type: ACL; Schema: public; Owner: -
 --
 
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.company_brand TO anon;
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.company_brand TO authenticated;
 GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE public.company_brand TO service_role;
 
 --

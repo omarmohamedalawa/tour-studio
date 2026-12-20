@@ -94,10 +94,48 @@ function rewriteCsp(html) {
   return html.replace(/https:\/\/[a-z0-9-]+\.supabase\.co/gi, ORIGIN);
 }
 
+/* The public viewer no longer signs storage URLs itself: the tour document it
+   receives carries /functions/v1/tour-asset?t=<tour>&room=<room>, and the
+   server decides which object that is. On Supabase that is an edge function; on
+   our own stack it is this handler, backed by the same database function
+   (public.resolve_published_tour_asset), so a tour that is not published
+   resolves to nothing and serves nothing. */
+async function serveTourAsset(req, res, url) {
+  const tour = url.searchParams.get('t') || '';
+  const slot = url.searchParams.get('room') || url.searchParams.get('slot') || '';
+  const brand = ['1', 'true'].includes(String(url.searchParams.get('brand') || '').toLowerCase());
+  if (!tour || !slot) return notFound(res);
+  const q = await pool.query('select public.resolve_published_tour_asset($1, $2, $3) as name', [tour, slot, brand]);
+  const name = q.rows[0] && q.rows[0].name;
+  if (!name) return notFound(res);
+  const row = await pool.query("select metadata from storage.objects where bucket_id = 'tours' and name = $1", [name]);
+  const mime = (row.rows[0] && row.rows[0].metadata && row.rows[0].metadata.mimetype) || 'image/jpeg';
+  try {
+    const buf = await fs.readFile(path.join(STORAGE_DIR, 'tours', name));
+    res.writeHead(200, { 'content-type': mime, 'content-length': buf.length, 'cache-control': 'public, max-age=300' });
+    res.end(buf);
+  } catch {
+    notFound(res);
+  }
+}
+
+function notFound(res) {
+  res.writeHead(404, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ statusCode: '404', error: 'not_found', message: 'Object not found' }));
+}
+
 async function serveStatic(req, res, url) {
   if (url.pathname === '/assets/config.js') {
     const body = `/* served by the local gateway: same app, our own database */\nwindow.TS_CONFIG = ${JSON.stringify(
-      { supabaseUrl: PUBLIC_BASE, anonKey: ANON_KEY, bucket: 'tours', table: 'tours' },
+      {
+        supabaseUrl: PUBLIC_BASE,
+        anonKey: ANON_KEY,
+        bucket: 'tours',
+        // mirror the deployed config, so a local run takes the same code path
+        // (the app asks for get_public_tour_v2 when this is on)
+        publicTourV2: String(process.env.PUBLIC_TOUR_V2 || 'true') === 'true',
+        table: 'tours'
+      },
       null,
       2
     )};\n`;
@@ -131,6 +169,7 @@ async function serveStatic(req, res, url) {
 const handler = async (req, res) => {
   const url = new URL(req.url, PUBLIC_BASE);
   try {
+    if (url.pathname === '/functions/v1/tour-asset') return await serveTourAsset(req, res, url);
     if (url.pathname.startsWith('/rest/v1')) return proxy(req, res, REST_TARGET, '/rest/v1');
     if (url.pathname.startsWith('/auth/v1')) return proxy(req, res, AUTH_TARGET, '/auth/v1');
     if (url.pathname.startsWith('/storage/v1')) return await storage(req, res, url);

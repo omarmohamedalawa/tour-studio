@@ -128,12 +128,12 @@ try {
   await viewer.setViewport({ width: 390, height: 844 });
   const shots = [];
   viewer.on('response', (r) => {
-    if (/\/storage\/v1\//.test(r.url())) shots.push({ url: r.url(), status: r.status() });
+    if (/\/(storage\/v1|functions\/v1\/tour-asset)/.test(r.url())) shots.push({ url: r.url(), status: r.status() });
   });
   const known = process.env.TOUR_ID || 'hi7aadrz';
   await viewer.goto(`${BASE}/index.html?t=${known}`, { waitUntil: 'networkidle2', timeout: 30000 }).catch(() => null);
   await new Promise((r) => setTimeout(r, 4000));
-  const signedOk = shots.filter((r) => r.status === 200 && /object\/(sign|public|authenticated)/.test(r.url));
+  const signedOk = shots.filter((r) => r.status === 200 && /(object\/(sign|public|authenticated)|functions\/v1\/tour-asset)/.test(r.url));
   check('visitor page loads its images from our storage', signedOk.length > 0, `${signedOk.length} of ${shots.length} image responses`);
   check('no Content Security Policy violations on the studio pages', cspViolations.length === 0, cspViolations.join(' | '));
 

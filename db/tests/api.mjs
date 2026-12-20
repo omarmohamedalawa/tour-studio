@@ -50,8 +50,11 @@ const jpeg = Buffer.from(
 console.log(`flows against ${BASE}`);
 
 // 1. public surface
+// The public surface is one function: it answers by id with a viewer document
+// (id, title, brand, rooms). The brand view and the tours table are closed to
+// anonymous callers, which is what the live project does today.
 const brand = await req('/rest/v1/company_brand?select=slug,name&limit=3');
-check('public brand list answers', brand.status === 200 && Array.isArray(brand.data), `status ${brand.status}`);
+check('anonymous cannot read the brand view', brand.status >= 400, `status ${brand.status}`);
 
 const anonTours = await req('/rest/v1/tours?select=id&limit=1');
 check('anonymous cannot list tours', anonTours.status >= 400, `status ${anonTours.status}`);
@@ -110,8 +113,10 @@ const myTours = await req(`/rest/v1/tours?owner_id=eq.${userId}&select=id,title,
 check('owner sees exactly one tour', myTours.status === 200 && myTours.data.length === 1, `status ${myTours.status} n=${myTours.data && myTours.data.length}`);
 
 // 5. public read by id only
-const pub = await req('/rest/v1/rpc/get_published_tour', { method: 'POST', body: { p_id: tourId } });
+const pub = await req('/rest/v1/rpc/get_public_tour_v2', { method: 'POST', body: { p_id: tourId } });
 check('published tour readable by id as a visitor', pub.status === 200 && pub.data[0] && pub.data[0].id === tourId, `status ${pub.status}`);
+const dtoFields = pub.data && pub.data[0] ? Object.keys(pub.data[0]).sort().join(',') : '';
+check('the public document carries no owner, email or plan', !!dtoFields && !/owner|email|plan|slug|credits/.test(dtoFields), dtoFields);
 
 // 6. images: upload, sign, read
 const up = await req(`/storage/v1/object/tours/${imgPath}`, {
@@ -176,7 +181,7 @@ check('password sign-in works', signin.status === 200 && !!signin.data.access_to
 const unpublish = await req(`/rest/v1/tours?id=eq.${tourId}`, { method: 'PATCH', token, body: { published: false }, headers: { prefer: 'return=minimal' } });
 check('owner can unpublish', unpublish.status === 204, `status ${unpublish.status}`);
 
-const gone = await req('/rest/v1/rpc/get_published_tour', { method: 'POST', body: { p_id: tourId } });
+const gone = await req('/rest/v1/rpc/get_public_tour_v2', { method: 'POST', body: { p_id: tourId } });
 check('unpublished tour is no longer public', gone.status === 200 && Array.isArray(gone.data) && gone.data.length === 0, `status ${gone.status}`);
 
 const del = await req(`/rest/v1/tours?id=eq.${tourId}`, { method: 'DELETE', token, headers: { prefer: 'return=minimal' } });

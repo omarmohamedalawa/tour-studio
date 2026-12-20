@@ -34,11 +34,19 @@ strip_dump() { # drop pg_dump chrome, keep the statements
     | cat -s
 }
 
+echo "1/5  ows_private (the access rules the policies and triggers call)"
+"$PG_DUMP" "$SUPABASE_DB_URL" --schema=ows_private --schema-only --no-owner --no-privileges -f "$WORK/ows.sql"
+{ echo 'SET check_function_bodies = false;'; echo; strip_dump "$WORK/ows.sql"; } > migrations/004_ows_private.sql
+
 echo "1/5  public schema (tables, functions, triggers, policies, grants)"
 "$PG_DUMP" "$SUPABASE_DB_URL" --schema=public --schema-only --no-owner -f "$WORK/public.sql"
 strip_dump "$WORK/public.sql" | grep -v -E '^ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin' \
   > "$WORK/public_ddl.sql"
-{ echo 'SET check_function_bodies = false;'; echo; cat "$WORK/public_ddl.sql"; } > migrations/004_public_schema.sql
+{ echo 'SET check_function_bodies = false;'; echo; cat "$WORK/public_ddl.sql"; } > "$WORK/public_full.sql"
+# ows_private functions take public table types as parameters, and public
+# triggers call ows_private functions: the tables have to exist before either.
+awk '/^CREATE TABLE public\./{t=1} t{print} t&&/^\);$/{t=0}' "$WORK/public_full.sql" > migrations/005a_public_tables.sql
+awk '/^CREATE TABLE public\./{t=1;next} t&&/^\);$/{t=0;next} !t' "$WORK/public_full.sql" > migrations/005_public_schema.sql
 { echo '-- 006_grants.sql — the privileges the live project gives each role, copied from it'
   echo '-- (pg_dump --schema=public with privileges), plus the storage/ows_private grants.'
   echo
@@ -48,6 +56,11 @@ strip_dump "$WORK/public.sql" | grep -v -E '^ALTER DEFAULT PRIVILEGES FOR ROLE s
   echo 'insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)'
   echo "values ('tours', 'tours', false, 26214400, null)"
   echo 'on conflict (id) do update set file_size_limit = excluded.file_size_limit, public = excluded.public;'
+  echo
+  echo '-- ows_private is called from policies and triggers; the API roles need to reach it.'
+  echo 'grant usage on schema ows_private to anon, authenticated, service_role;'
+  echo 'grant execute on all functions in schema ows_private to anon, authenticated, service_role;'
+  echo 'grant select on all tables in schema ows_private to service_role;'
 } > migrations/006_grants.sql
 
 echo "2/5  auth schema (accounts live here; the app's foreign keys point at it)"
@@ -125,7 +138,8 @@ for base, _, names in os.walk('data/files'):
         files[rel] = {'bytes': size, 'sha256': hashlib.sha256(open(p, 'rb').read()).hexdigest()}
 sha = {}
 for p in ['data/20_auth_data.sql', 'data/21_public_data.sql', 'data/22_storage_objects.sql',
-          'migrations/002_auth_schema.sql', 'migrations/004_public_schema.sql', 'migrations/006_grants.sql']:
+          'migrations/002_auth_schema.sql', 'migrations/004_ows_private.sql',
+          'migrations/005a_public_tables.sql', 'migrations/005_public_schema.sql', 'migrations/006_grants.sql']:
     sha[p] = hashlib.sha256(open(p, 'rb').read()).hexdigest()
 print(json.dumps({
     'exported_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),

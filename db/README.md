@@ -6,11 +6,14 @@ machine with `docker compose up`. The live site keeps talking to Supabase until
 we say otherwise: nothing here touches it.
 
 ```
-migrations/   001 roles · 002 auth schema · 003 storage · 004 public · 005 access rules · 006 grants
+migrations/   001 roles · 002 auth schema · 003 storage · 004 ows_private · 005a public tables ·
+              005 public functions/triggers/policies · 006 grants · 007 console byte fix ·
+              008 asset origin
 data/         the exported rows (not committed — see data/README.md)
 scripts/      export-from-supabase.sh · import.sh
 local/        gateway.mjs · storage.mjs · run-local.sh · keys.mjs
-tests/        api.mjs (flows over the API) · e2e.mjs (the studio in a browser)
+tests/        api.mjs (flows over the API) · isolation.mjs (cross-tenant) · e2e.mjs (browser)
+HANDOFF.md    the state of this work, the setup checklist and what the move still needs
 docker/       the postgres init hook
 docker-compose.yml
 ```
@@ -62,13 +65,15 @@ STORAGE_PUBLIC_BASE='https://tours.example.com/storage/v1/object/public/tours/' 
 
 `import.sh` also rewrites the asset URLs inside `tours.data` and
 `companies.logo_url` from the Supabase host to `STORAGE_PUBLIC_BASE`
-(`REWRITE_ASSETS=0` keeps them as they are).
+(`REWRITE_ASSETS=0` keeps them as they are), and sets the database setting that
+`ows_private.tour_asset_url()` reads (migration 008).
 
 ## Test it
 
 ```bash
-# flows: signup, company, tour, plan limits, publish, public read, image
-# upload/sign/read, operator console, refresh, delete
+# flows: signup, company, tour, plan limits, publish, public read through
+# get_public_tour_v2, image upload/sign/read, operator console, refresh, delete;
+# then the cross-tenant isolation checks; then the browser suite when CHROME is set
 PGPORT=54329 GOTRUE_BIN=gotrue POSTGREST_BIN=postgrest ./tests/run-tests.sh
 
 # the studio in headless Chrome against the running stack
