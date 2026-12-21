@@ -344,13 +344,21 @@
   /* Rooms saved before the names were read for words still carry the file name.
      A name that says something is left exactly as it is; a file artifact is
      renamed, and any doorway label that mirrored it follows. */
+  var IMAGE_EXT = /\.(?:jpe?g|png|webp|avif|heic)$/i;
+
   function tidyRoomNames(rooms) {
     var renamed = {};
     rooms.forEach(function (room) {
       var raw = String(room.name || '');
-      if (!/\d{6,}/.test(raw) && !FILE_PREFIX.test(raw)) return;
-      var words = fileWords(raw);
-      var next = hasWords(words) ? TS.titleCase(words) : numberedRoomName(room);
+      /* a name still carrying the file's extension is a file name, not a room */
+      var bare = raw.replace(IMAGE_EXT, '').trim();
+      var next = null;
+      if (/\d{6,}/.test(bare) || FILE_PREFIX.test(bare)) {
+        var words = fileWords(bare);
+        next = hasWords(words) ? TS.titleCase(words) : numberedRoomName(room);
+      } else if (bare && bare !== raw) {
+        next = bare;
+      }
       if (!next || next === raw) return;
       renamed[raw] = next;
       room.name = next;
