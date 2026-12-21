@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="referrer" content="no-referrer" />
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://aletokqglmxedwxtmbco.supabase.co; script-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://aletokqglmxedwxtmbco.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-src 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Your plan — Tour Studio</title>
+<meta name="theme-color" content="#0b0b0c" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="stylesheet" href="assets/site-tokens.css?v=2" />
+<link rel="stylesheet" href="assets/style.css?v=26" />
+<link rel="stylesheet" href="../ows-tour-site/site-header.css?v=1" />
+<link rel="stylesheet" href="assets/plan.css?v=1" />
+</head>
+<body class="page" data-t-doc="doc.plan">
+<header class="hdr page-bar">
+  <a class="hdr__brand hdr__lockup" href="dashboard.html" aria-label="OWS Tour Studio">
+    <img class="lockup-logo lockup-logo--dark" src="../ows-tour-site/ows-tour-mark-dark.svg" alt="OWS Tour" decoding="async" />
+    <img class="lockup-logo lockup-logo--light" src="../ows-tour-site/ows-tour-mark-light.svg" alt="" decoding="async" />
+    <span class="lockup-word">Studio</span>
+  </a>
+  <div class="hdr__end bar-actions">
+    <button class="hdr__ico theme-btn" type="button" data-theme-toggle aria-pressed="false" aria-label="Light mode">
+      <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+      <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></svg>
+    </button>
+    <div class="hdr__lang lang-toggle" data-lang-toggle></div>
+    <a class="btn ghost sm hdr__act" href="dashboard.html" data-t-aria="c.mytours" data-t-title="c.mytours">
+      <svg class="act-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.4" height="6.4" rx="1.4"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="1.4"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="1.4"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.4"/></svg>
+      <span class="lbl" data-t="c.mytours">My tours</span>
+    </a>
+    <button class="btn ghost sm hdr__act" id="btn-signout" type="button" data-t-aria="c.signout" data-t-title="c.signout">
+      <svg class="act-ico act-ico--out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 20.4H5.8a1.8 1.8 0 0 1-1.8-1.8V5.4a1.8 1.8 0 0 1 1.8-1.8h3.8"/><path d="M15.6 8.4 19.2 12l-3.6 3.6"/><path d="M19.2 12H9.4"/></svg>
+      <span class="lbl" data-t="c.signout">Sign out</span>
+    </button>
+  </div>
+</header>
+
+<main class="scroll page-main plan-page">
+  <div class="plan-head">
+    <h1 data-t="pl.heading">Your plan</h1>
+    <p class="plan-sub" id="plan-sub" data-t="pl.sub">Pick the plan you want. Nothing is charged here: the plan is activated by the operator once payment is arranged.</p>
+    <p class="plan-on" id="plan-on" hidden></p>
+  </div>
+
+  <p class="hint err" id="plan-error" hidden></p>
+
+  <div class="plan-grid" id="plan-grid" aria-busy="true"></div>
+
+  <section class="plan-handoff card" id="plan-handoff" hidden>
+    <h2 id="handoff-title"></h2>
+    <p class="hint" id="handoff-hint"></p>
+    <div class="row plan-acts">
+      <a class="btn gold" id="handoff-wa" href="#" target="_blank" rel="noopener" data-t="pl.whatsapp">Send on WhatsApp</a>
+      <a class="btn ghost" id="handoff-mail" href="#" data-t="pl.email">Email us</a>
+    </div>
+    <p class="hint plan-mail" id="handoff-mail-addr" dir="ltr"></p>
+  </section>
+
+  <p class="hint plan-setup" id="plan-setup" hidden>
+    <span data-t="pl.setup">Add your company name and logo in the dashboard so the tour carries your brand.</span>
+    <a href="dashboard.html" data-t="pl.setup_cta">Open the dashboard</a>
+  </p>
+
+  <p class="plan-foot">
+    <span data-t="pl.foot_note">Prices are monthly, in Egyptian pounds. Payment is arranged with the operator on WhatsApp or email; the plan is applied to your account after it.</span>
+  </p>
+</main>
+
+<div class="toast" id="dash-toast"></div>
+
+<script src="assets/config.js?v=4"></script>
+<script src="assets/util-hardened.js?v=12"></script>
+<script src="assets/theme.js?v=1"></script>
+<script src="assets/i18n-hardened.js?v=28"></script>
+<script src="assets/auth-hardened.js?v=14"></script>
+<script src="assets/store-hardened.js?v=19"></script>
+<script src="assets/plan.js?v=1"></script>
+</body>
+</html>
