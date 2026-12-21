@@ -7,6 +7,8 @@ window.TS_TEST_COMPANIES = {
     'ts-test',
     'raif-interiors',
     'raif-interiors-29407',
-    'nile-interiors'
+    'nile-interiors',
+    'ts-signout-a',
+    'ts-signout-b'
   ]
 };
