@@ -2,7 +2,14 @@
    follows a request. Same tokens and type as the rest of the studio. */
 
 /* the lockup, as the operator console draws it: the site's mark, the studio's word */
-.hdr__lockup { gap: 10px; text-decoration: none; color: inherit; direction: ltr; }
+/* the lockup hugs its own content and sits at the inline-start edge; without
+   this the brand box stretches and, with its contents forced ltr, the wordmark
+   floats in the middle of the bar in Arabic */
+.hdr__lockup { gap: 10px; text-decoration: none; color: inherit; direction: ltr; flex: 0 0 auto; }
+/* the controls cluster carries direction: ltr, so its auto margin has to move
+   to the other side in Arabic or it parks next to the lockup instead of at the
+   far edge */
+[dir="rtl"] .hdr__end { margin-inline-start: 0; margin-inline-end: auto; }
 .lockup-logo { display: block; flex: none; height: 34px; width: auto; max-width: 100%; }
 .lockup-logo--light { display: none; }
 html[data-theme="light"] .lockup-logo--dark { display: none; }
