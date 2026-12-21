@@ -8,7 +8,7 @@
   var LIMITS = { free: [1, 6], starter: [5, 10], pro: [20, 20], agency: [null, null], pay: [null, 20] };
   var TEST = ((window.TS_TEST_COMPANIES || {}).slugs || []).map(String);
 
-  var state = { rows: [], q: '', filter: 'all', view: 'list', company: null, operator: false, mfaOffer: false };
+  var state = { rows: [], requests: [], q: '', filter: 'all', view: 'list', company: null, operator: false, mfaOffer: false };
 
   function $(s) { return TS.$(s); }
 
@@ -52,7 +52,7 @@
       state.rows = rows || [];
       state.operator = true;
       $('#admin-denied').hidden = true;
-      render();
+      return loadRequests().then(render);
     }).catch(function (e) {
       if (/NOT_ADMIN/i.test(e.detail || '') || /NOT_ADMIN/i.test(e.message || '')) {
         state.operator = false;
@@ -70,6 +70,21 @@
       .catch(function (e) { toast(TS.userError(e)); });
   }
 
+  /* Plan requests made from the studio's plan page. A console that cannot read
+     them still works: the list is simply empty and nothing else changes. */
+  function loadRequests() {
+    return TS.store.rpc('admin_plan_requests').then(function (rows) {
+      state.requests = rows || [];
+    }).catch(function () { state.requests = []; });
+  }
+
+  function requestFor(id) {
+    for (var i = 0; i < state.requests.length; i++) {
+      if (String(state.requests[i].user_id) === String(id)) return state.requests[i];
+    }
+    return null;
+  }
+
   function findRow(id) {
     for (var i = 0; i < state.rows.length; i++) {
       if (String(state.rows[i].company_id) === String(id)) return state.rows[i];
@@ -85,6 +100,7 @@
       if (state.filter === 'active' && r.status !== 'active') return false;
       if (state.filter === 'off' && r.status === 'active') return false;
       if (state.filter === 'test' && !isTest(r)) return false;
+      if (state.filter === 'req' && !requestFor(r.company_id)) return false;
       if (!q) return true;
       return (String(r.name) + ' ' + String(r.email) + ' ' + String(r.slug)).toLowerCase().indexOf(q) !== -1;
     });
@@ -161,6 +177,17 @@
 
     var name = TS.el('div', { class: 'admin-name' }, [TS.el('h3', { text: row.name })]);
     if (isTest(row)) name.appendChild(TS.el('span', { class: 'tag-test', text: TS.t('a.test') }));
+    var req = requestFor(row.company_id);
+    if (req) {
+      var reqTag = TS.el('button', {
+        class: 'tag-req',
+        type: 'button',
+        title: TS.t('a.req_open'),
+        text: TS.t('a.req_plan', { plan: TS.t('plan.' + req.requested_plan) })
+      });
+      reqTag.addEventListener('click', function () { planDialog(row, req.requested_plan); });
+      name.appendChild(reqTag);
+    }
 
     var li = TS.el('li', { class: 'admin-row' + (row.status === 'active' ? '' : ' off') }, [
       TS.el('div', { class: 'admin-main' }, [
@@ -196,8 +223,8 @@
       (l[1] === null ? TS.t('d.unlimited_rooms') : TS.t('a.plan_rooms', { n: l[1] }));
   }
 
-  function planDialog(row) {
-    var chosen = row.plan;
+  function planDialog(row, preset) {
+    var chosen = preset && LIMITS[preset] ? preset : row.plan;
     var card = $('#plan-card');
     card.innerHTML = '';
     card.appendChild(TS.el('h2', { text: TS.t('a.plan_title', { name: row.name }) }));
@@ -206,9 +233,9 @@
     var grid = TS.el('div', { class: 'plan-grid' });
     PLANS.forEach(function (p) {
       var input = TS.el('input', { type: 'radio', name: 'plan-choice', value: p });
-      if (p === row.plan) input.checked = true;
+      if (p === chosen) input.checked = true;
       var lim = planLimits(p) + (p === 'pay' ? ' · ' + TS.t('a.plan_credits', { n: row.tour_credits }) : '');
-      var opt = TS.el('label', { class: 'plan-opt' + (p === row.plan ? ' on' : '') }, [
+      var opt = TS.el('label', { class: 'plan-opt' + (p === chosen ? ' on' : '') }, [
         input,
         TS.el('span', { class: 'pl-body' }, [
           TS.el('span', { class: 'pl-name', text: TS.t('plan.' + p) }),
@@ -280,6 +307,17 @@
 
     var head = TS.el('div', { class: 'admin-name' }, [TS.el('h2', { class: 'account-name', text: row.name })]);
     if (isTest(row)) head.appendChild(TS.el('span', { class: 'tag-test', text: TS.t('a.test') }));
+    var acctReq = requestFor(row.company_id);
+    if (acctReq) {
+      var acctTag = TS.el('button', {
+        class: 'tag-req',
+        type: 'button',
+        title: TS.t('a.req_open'),
+        text: TS.t('a.req_plan', { plan: TS.t('plan.' + acctReq.requested_plan) })
+      });
+      acctTag.addEventListener('click', function () { planDialog(row, acctReq.requested_plan); });
+      head.appendChild(acctTag);
+    }
 
     var planBtn = TS.el('button', { class: 'btn ghost sm', type: 'button', text: TS.t('a.plan_btn') });
     planBtn.addEventListener('click', function () { planDialog(row); });
@@ -467,12 +505,14 @@
   function renderChips() {
     var host = $('#admin-chips');
     host.innerHTML = '';
-    [['all', 'a.filter_all'], ['active', 'a.filter_active'], ['off', 'a.filter_off'], ['test', 'a.filter_test']]
+    [['all', 'a.filter_all'], ['active', 'a.filter_active'], ['off', 'a.filter_off'], ['test', 'a.filter_test'], ['req', 'a.filter_req']]
       .forEach(function (pair) {
+        var label = TS.t(pair[1]);
+        if (pair[0] === 'req' && state.requests.length) label += ' (' + state.requests.length + ')';
         var b = TS.el('button', {
           class: 'chip' + (state.filter === pair[0] ? ' on' : ''),
           type: 'button',
-          text: TS.t(pair[1])
+          text: label
         });
         b.addEventListener('click', function () {
           state.filter = pair[0];

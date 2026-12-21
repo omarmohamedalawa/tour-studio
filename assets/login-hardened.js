@@ -11,7 +11,7 @@
   function target(requested) {
     var path = requested || next;
     if (path === 'studio') return 'index.html';
-    return /^(dashboard\.html|admin\.html(?:#setup-mfa)?|index\.html(?:\?edit=[a-z0-9-]+)?(?:#[a-z0-9-]*)?)$/.test(path) ? path : 'dashboard.html';
+    return /^(dashboard\.html|plan\.html(?:\?plan=(?:starter|pro|agency))?|admin\.html(?:#setup-mfa)?|index\.html(?:\?edit=[a-z0-9-]+)?(?:#[a-z0-9-]*)?)$/.test(path) ? path : 'dashboard.html';
   }
 
   function setMode(m) {

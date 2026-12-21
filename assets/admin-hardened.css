@@ -107,6 +107,25 @@ html[data-theme="light"] .lockup-logo--light { display: block; }
 .admin-stats span + span::before { content: "·"; margin-inline-end: 10px; color: var(--dim); }
 .admin-stats .k { color: var(--dim); }
 
+/* a plan the company asked for from the studio's plan page: a button, because
+   it opens the plan sheet with that plan already chosen */
+.tag-req {
+  font-family: var(--site-lat);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--on-gold, #171207);
+  background: var(--gold);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 4px 9px 3px;
+  line-height: 1;
+  cursor: pointer;
+}
+.tag-req:hover { filter: brightness(1.06); }
+.tag-req:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
 /* ---------- the tours under a company ---------- */
 .tour-item {
   display: flex;
