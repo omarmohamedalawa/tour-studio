@@ -250,9 +250,20 @@
     if (!$('#company').hidden) translateCompanyForm(!!state.company);
   });
 
+  /* The operator console is reachable only by URL otherwise, so the one
+     account that passes is_admin() gets a link to it here. The database stays
+     the gate: this only decides whether to show the door. */
+  function showOperatorLink() {
+    return TS.store.rpc('operator_mfa_status').then(function (status) {
+      var el = $('#foot-ops');
+      if (el && status && status.operator) el.hidden = false;
+    }).catch(function () {});
+  }
+
   TS.auth.ensure().then(function (session) {
     if (!session) { location.replace('login.html?next=dashboard.html'); return; }
     state.user = session.user;
+    showOperatorLink();
     return TS.store.myCompany(session.user.id).then(function (c) {
       if (!c) { showCompanyForm(false); return; }
       state.company = c;
