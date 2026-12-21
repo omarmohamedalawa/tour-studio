@@ -167,6 +167,17 @@ body { overflow: hidden; }
   .page-bar .hdr__sub { display: block; }
 }
 
+/* The studio bar carries the same company lockup with one more action than the
+   dashboard's, so on a phone it folds the same way: the company keeps the first
+   row, the controls take a row of their own, and the three buttons split it
+   evenly instead of squeezing the company name to one letter a line. */
+@media (max-width: 560px) {
+  .studio-bar { flex-wrap: wrap; row-gap: 10px; }
+  .studio-bar .hdr__brand { flex: 1 1 auto; min-width: 0; }
+  .studio-bar .hdr__end { flex: 1 0 100%; margin-inline-start: 0; flex-wrap: wrap; row-gap: 6px; }
+  .studio-bar .hdr__end .btn { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+}
+
 /* ---------- buttons ----------
    The site has two buttons and this is both of them: a flat gold pill with a
    soft glow, and an outline pill on a hairline. */
