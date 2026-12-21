@@ -1590,6 +1590,14 @@
     });
     TS.$('#help-close').addEventListener('click', back);
 
+    /* Leaving the account has to work from inside the studio, not only from the
+       dashboard: keep whatever this account was working on as its draft, end the
+       session, then land on the studio's sign-in screen. */
+    TS.$('#btn-signout').addEventListener('click', function () {
+      if (state.rooms.length) persistNow();
+      TS.auth.signOut().finally(function () { location.replace('login.html'); });
+    });
+
     TS.$('#btn-link').addEventListener('click', function () { openStartPicker('link'); });
     TS.$('#start-cancel').addEventListener('click', back);
     TS.$('#start-go').addEventListener('click', function () {
