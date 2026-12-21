@@ -221,6 +221,9 @@ html[data-theme="light"] .lockup-logo--light { display: block; }
 .ops-list { margin-top: 14px; }
 .ops-list .admin-row { border-top: 0; background: var(--bg-2); }
 .op-email { unicode-bidi: plaintext; overflow-wrap: anywhere; }
+.tour-meta .op-by { text-transform: none; letter-spacing: 0; }
+.ops-hint { margin-top: 0; }
+@media (max-width: 560px) { .op-email { font-size: 14.5px; } }
 .op-add { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-2); }
 .op-add label {
   display: block;

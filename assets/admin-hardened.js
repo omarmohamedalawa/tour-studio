@@ -8,7 +8,7 @@
   var LIMITS = { free: [1, 6], starter: [5, 10], pro: [20, 20], agency: [null, null], pay: [null, 20] };
   var TEST = ((window.TS_TEST_COMPANIES || {}).slugs || []).map(String);
 
-  var state = { rows: [], q: '', filter: 'all', view: 'list', company: null, operator: false };
+  var state = { rows: [], q: '', filter: 'all', view: 'list', company: null, operator: false, mfaOffer: false };
 
   function $(s) { return TS.$(s); }
 
@@ -363,14 +363,18 @@
   }
 
   function opRow(o) {
-    var meta = o.added_at ? TS.t('op.added_on', { date: when(o.added_at) }) : TS.t('op.unknown_date');
-    if (o.added_by_email) meta += ' · ' + TS.t('op.added_by', { email: o.added_by_email });
+    var meta = TS.el('p', { class: 'tour-meta' });
+    meta.appendChild(document.createTextNode(o.added_at ? TS.t('op.added_on', { date: when(o.added_at) }) : TS.t('op.unknown_date')));
+    if (o.added_by_email) {
+      meta.appendChild(document.createTextNode(' · ' + TS.t('op.by') + ' '));
+      meta.appendChild(TS.el('span', { class: 'op-by', dir: 'ltr', text: o.added_by_email }));
+    }
     var name = TS.el('div', { class: 'admin-name' }, [TS.el('h3', { class: 'op-email', dir: 'ltr', text: o.email })]);
     if (o.is_self) name.appendChild(TS.el('span', { class: 'tag-test', text: TS.t('op.you') }));
     var remove = TS.el('button', { class: 'btn danger sm op-remove', type: 'button', text: TS.t('op.remove') });
     remove.addEventListener('click', function () { askRemove(o); });
     return TS.el('li', { class: 'admin-row' }, [
-      TS.el('div', { class: 'admin-main' }, [name, TS.el('p', { class: 'tour-meta', text: meta })]),
+      TS.el('div', { class: 'admin-main' }, [name, meta]),
       TS.el('div', { class: 'row-actions' }, [remove])
     ]);
   }
@@ -457,6 +461,7 @@
     $('#view-operators').hidden = state.view !== 'operators';
     $('#btn-back').hidden = state.view === 'list';
     $('#btn-ops').hidden = !(state.operator && state.view === 'list');
+    $('#operator-mfa-start').hidden = !(state.mfaOffer && state.view === 'list');
   }
 
   function renderChips() {
@@ -596,7 +601,7 @@
       if (!status || !status.operator) return load();
       if (status.level !== 'aal2' && status.enforced) return beginMfa(false);
       if (status.level !== 'aal2' && location.hash === '#setup-mfa') return beginMfa(true);
-      if (status.level !== 'aal2') $('#operator-mfa-start').hidden = false;
+      if (status.level !== 'aal2') state.mfaOffer = true;
       return load().then(function () { if (m) openAccount(decodeURIComponent(m[1])); });
     }).catch(function () {
       // Compatibility until the AAL status RPC has been deployed. The server
