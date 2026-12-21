@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="referrer" content="no-referrer" />
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://aletokqglmxedwxtmbco.supabase.co; script-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://aletokqglmxedwxtmbco.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; frame-src 'none'" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Companies — Tour Studio</title>
+<meta name="theme-color" content="#0b0b0c" />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="stylesheet" href="assets/site-tokens.css?v=2" />
+<link rel="stylesheet" href="assets/style.css?v=26" />
+<link rel="stylesheet" href="../ows-tour-site/site-header.css?v=1" />
+<link rel="stylesheet" href="assets/admin-hardened.css?v=9" />
+</head>
+<body class="page" data-t-doc="doc.admin">
+<header class="hdr hdr--sticky">
+  <a class="hdr__brand hdr__lockup" href="admin.html" aria-label="OWS Tour Studio">
+    <img class="lockup-logo lockup-logo--dark" src="../ows-tour-site/ows-tour-mark-dark.svg" alt="OWS Tour" decoding="async" />
+    <img class="lockup-logo lockup-logo--light" src="../ows-tour-site/ows-tour-mark-light.svg" alt="" decoding="async" />
+    <span class="lockup-word">Studio</span>
+  </a>
+  <div class="hdr__end">
+    <button class="hdr__ico" type="button" data-theme-toggle aria-pressed="false" aria-label="Light mode">
+      <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+      <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.4 8.4 0 1 0 10.2 10.2z"/></svg>
+    </button>
+    <div class="hdr__lang" data-lang-toggle></div>
+    <button class="btn ghost sm" id="btn-refresh" type="button" data-t="c.refresh">Refresh</button>
+    <button class="btn ghost sm" id="btn-signout" type="button" data-t="c.signout">Sign out</button>
+  </div>
+</header>
+
+<main class="scroll page-main admin-page">
+  <div class="console-head">
+    <div>
+      <h1 id="console-title" data-t="a.title">Companies</h1>
+      <p class="console-sub" id="admin-sub" data-t="a.operator">Operator view</p>
+    </div>
+    <div class="head-acts">
+      <button class="btn ghost sm" id="btn-ops" type="button" hidden data-t="op.btn">Operators</button>
+      <button class="btn ghost sm" id="btn-back" type="button" hidden data-t="a.back">All companies</button>
+    </div>
+  </div>
+
+  <div class="plan-strip" id="admin-strip" data-t="c.loading">Loading…</div>
+  <p class="hint" id="admin-denied" hidden data-t="a.not_allowed">This screen is for the platform operator only.</p>
+
+  <button class="btn ghost sm" id="operator-mfa-start" type="button" hidden data-t="a.mfa_enroll">Set up authenticator</button>
+  <section id="operator-mfa" class="admin-card" hidden aria-labelledby="operator-mfa-heading">
+    <h2 id="operator-mfa-heading" data-t="a.mfa_title">Verify operator sign-in</h2>
+    <p class="hint" id="operator-mfa-status" role="status"></p>
+    <button type="button" class="btn ghost sm" id="operator-mfa-cancel" hidden data-t="c.cancel">Cancel</button>
+    <button type="button" class="btn gold sm" id="operator-mfa-enroll" hidden data-t="a.mfa_enroll">Set up authenticator</button>
+    <img id="operator-mfa-qr" hidden width="220" height="220" alt="" referrerpolicy="no-referrer" />
+    <form id="operator-mfa-form" hidden>
+      <label for="operator-mfa-code" data-t="a.mfa_code">Authenticator code</label>
+      <input id="operator-mfa-code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required />
+      <button type="submit" class="btn gold sm" id="operator-mfa-submit" data-t="a.mfa_verify">Verify</button>
+    </form>
+  </section>
+  <div id="view-list">
+    <div class="admin-tools">
+      <input class="admin-search" id="admin-search" type="search" autocomplete="off" data-t-ph="a.search_ph" />
+      <div class="chips" id="admin-chips"></div>
+    </div>
+    <ul class="admin-list" id="admin-list"></ul>
+    <p class="empty" id="admin-empty" hidden data-t="a.no_companies">No companies yet.</p>
+    <p class="empty" id="admin-none" hidden data-t="a.no_results">Nothing matches that search.</p>
+  </div>
+
+  <section id="view-account" hidden></section>
+
+  <section id="view-operators" hidden>
+    <section class="card ops-card" aria-labelledby="console-title">
+      <p class="hint ops-hint" data-t="op.hint">Operators open this console: every company, its plan and its status.</p>
+      <ul class="admin-list ops-list" id="ops-list"></ul>
+      <p class="empty" id="ops-empty" hidden data-t="op.empty">No operators yet.</p>
+      <p class="hint" id="op-only-hint" hidden></p>
+      <form class="op-add" id="op-add-form" autocomplete="off">
+        <label for="op-email" data-t="op.email">Account email</label>
+        <div class="op-add-row">
+          <input id="op-email" type="text" inputmode="email" dir="ltr" spellcheck="false" data-t-ph="op.email_ph" placeholder="name@gmail.com" />
+          <button class="btn gold sm" id="op-add-btn" type="submit" data-t="op.add">Add operator</button>
+        </div>
+        <p class="hint" id="op-add-hint" role="status"></p>
+      </form>
+    </section>
+  </section>
+</main>
+
+<div class="modal" id="plan-modal" hidden><div class="modal-card" id="plan-card"></div></div>
+<div class="modal" id="op-modal" hidden><div class="modal-card" id="op-card"></div></div>
+<div class="toast" id="dash-toast"></div>
+
+<script src="assets/config.js?v=3"></script>
+<script src="assets/util-hardened.js?v=11"></script>
+<script src="assets/theme.js?v=1"></script>
+<script src="assets/i18n-hardened.js?v=28"></script>
+<script src="assets/auth-hardened.js?v=14"></script>
+<script src="assets/store-hardened.js?v=18"></script>
+<script src="assets/test-companies.js?v=1"></script>
+<script src="assets/admin-hardened.js?v=20"></script>
+</body>
+</html>
