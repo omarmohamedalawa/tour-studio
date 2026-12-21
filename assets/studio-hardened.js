@@ -296,16 +296,92 @@
     });
   }
 
-  function roomNameFromFile(filename) {
+  /* A file name is a file name, not a room. A phone camera writes
+     "1000541019 2" and "IMG_20241214_103045"; neither says anything to the
+     client walking the flat. Take the words out of it, and when there are none
+     left, name the room by its place in the list. */
+  var FILE_PREFIX = /^(?:img|image|dsc|dscf|dscn|pxl|mvimg|pano|photo|screenshot|screen ?shot|render|renders|untitled|whatsapp image|scan|export)[\s_-]*/i;
+
+  function fileWords(filename) {
     var base = String(filename || '').replace(/\.[^.]+$/, '');
-    base = base.replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
-    base = TS.titleCase(base) || TS.t('st.room_word');
-    var name = base, n = 2;
-    while (state.rooms.some(function (r) { return r.name.toLowerCase() === name.toLowerCase(); })) {
-      name = base + ' ' + n;
-      n++;
-    }
+    /* the suffix a second download or a duplicate export adds */
+    base = base.replace(/\s*\(\d+\)\s*$/, ' ').replace(/\s*[-–]?\s*copy\s*$/i, ' ');
+    base = base.replace(/[_\-]+/g, ' ');
+    var before;
+    do { before = base; base = base.replace(FILE_PREFIX, ''); } while (base !== before);
+    /* dates, clock times and long photo ids: numbers that name a file, not a room */
+    base = base.replace(/\b\d{4}[-_.]?\d{2}[-_.]?\d{2}\b/g, ' ')
+               .replace(/\b\d{1,2}[.:]\d{2}(?:[.:]\d{2})?\b/g, ' ')
+               .replace(/\b\d{4,}\b/g, ' ')
+               .replace(/\bat\b/gi, ' ');
+    return base.replace(/\s+/g, ' ').trim();
+  }
+
+  function hasWords(s) { return /[A-Za-z\u0600-\u06FF]/.test(String(s || '')); }
+
+  function nameTaken(name, except) {
+    var low = String(name).toLowerCase();
+    return state.rooms.some(function (r) { return r !== except && String(r.name).toLowerCase() === low; });
+  }
+
+  /* "Room 2" is the honest name for a photo whose file name was only a number:
+     it counts the way the list counts, in both languages. */
+  function numberedRoomName(except) {
+    var n = 1, name;
+    do { name = TS.t('st.room_word') + ' ' + n; n++; } while (nameTaken(name, except));
     return name;
+  }
+
+  function roomNameFromFile(filename) {
+    var words = fileWords(filename);
+    if (!hasWords(words)) return numberedRoomName(null);
+    var base = TS.titleCase(words);
+    var name = base, n = 2;
+    while (nameTaken(name, null)) { name = base + ' ' + n; n++; }
+    return name;
+  }
+
+  /* Rooms saved before the names were read for words still carry the file name.
+     A name that says something is left exactly as it is; a file artifact is
+     renamed, and any doorway label that mirrored it follows. */
+  function tidyRoomNames(rooms) {
+    var renamed = {};
+    rooms.forEach(function (room) {
+      var raw = String(room.name || '');
+      if (!/\d{6,}/.test(raw) && !FILE_PREFIX.test(raw)) return;
+      var words = fileWords(raw);
+      var next = hasWords(words) ? TS.titleCase(words) : numberedRoomName(room);
+      if (!next || next === raw) return;
+      renamed[raw] = next;
+      room.name = next;
+    });
+    rooms.forEach(function (room) {
+      (room.hotspots || []).forEach(function (h) {
+        if (h.label && renamed[h.label]) h.label = renamed[h.label];
+      });
+    });
+    return Object.keys(renamed).length > 0;
+  }
+
+  /* A photo that will not load says so: a signed link that fails leaves an
+     empty black tile otherwise, which reads as a broken screen. */
+  function roomThumb(cls, room) {
+    var box = TS.el('div', { class: cls });
+    if (!room.url) { box.classList.add('is-empty'); return box; }
+    var im = document.createElement('img');
+    im.alt = '';
+    im.decoding = 'async';
+    im.addEventListener('error', function () {
+      box.classList.add('is-empty');
+      if (im.parentNode) im.parentNode.removeChild(im);
+    });
+    if (TS.store && TS.store.signImage) {
+      TS.store.signImage(room.url).then(function (src) { im.src = src; }, function () { im.src = room.url; });
+    } else {
+      im.src = room.url;
+    }
+    box.appendChild(im);
+    return box;
   }
 
   function uniqueSlug(name, self) {
@@ -415,8 +491,7 @@
     TS.$('#room-count').textContent = String(state.rooms.length);
 
     state.rooms.forEach(function (room) {
-      var thumb = TS.el('div', { class: 'room-thumb' });
-      if (room.url) TS.thumb(thumb, room.url);
+      var thumb = roomThumb('room-thumb', room);
 
       var nameInput = TS.el('input', { class: 'room-name', type: 'text', value: room.name, 'aria-label': TS.t('st.room_name') });
       nameInput.addEventListener('click', function (e) { e.stopPropagation(); });
@@ -443,7 +518,11 @@
 
       var meta = TS.el('div', { class: 'room-meta' }, [nameInput, sub]);
 
-      var openBtn = TS.el('button', { class: 'btn gold sm', type: 'button', text: TS.t('c.open') });
+      var openBtn = TS.el('button', {
+        class: 'btn gold sm', type: 'button', 'aria-label': TS.t('c.open'),
+        html: '<svg class="act-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.4 19.6l4.3-1 9.3-9.3a2.2 2.2 0 0 0-3.1-3.1L5.6 15.5z"/><path d="M13.6 7.1l3.3 3.3"/></svg>'
+      });
+      openBtn.appendChild(TS.el('span', { class: 'lbl', text: TS.t('c.open') }));
       openBtn.addEventListener('click', function (e) { e.stopPropagation(); openEditor(room); });
 
       var delBtn = TS.el('button', { class: 'icon-btn danger', type: 'button', text: '✕', 'aria-label': TS.t('st.delete_room', { room: room.name }) });
@@ -526,8 +605,7 @@
     list.innerHTML = '';
     if (!pick.chosen) pick.chosen = (state.start && roomById(state.start)) ? state.start : (state.rooms[0] && state.rooms[0].id) || null;
     state.rooms.forEach(function (room) {
-      var thumb = TS.el('span', { class: 'start-thumb' });
-      if (room.url) TS.thumb(thumb, room.url);
+      var thumb = roomThumb('start-thumb', room);
       var b = TS.el('button', { class: 'start-room', type: 'button', 'data-room': room.id, 'aria-pressed': 'false' }, [
         thumb,
         TS.el('span', { class: 'start-name', text: room.name })
@@ -1336,6 +1414,7 @@
             img: r.img, url: r.img, blob: null
           };
         });
+        tidyRoomNames(state.rooms);
         renderRooms();
         updatePublishState();
         /* a link that names a room opens that room, one step in from the list */
@@ -1443,6 +1522,7 @@
         }).catch(function () { startNewTour(); });
         return;
       }
+      if (tidyRoomNames(state.rooms)) persistNow();
       renderRooms();
       updatePublishState();
       TS.toast(TS.t('t.resumed'));
