@@ -8,7 +8,7 @@ we say otherwise: nothing here touches it.
 ```
 migrations/   001 roles · 002 auth schema · 003 storage · 004 ows_private · 005a public tables ·
               005 public functions/triggers/policies · 006 grants · 007 console byte fix ·
-              008 asset origin
+              008 asset origin · 009 operator management
 data/         the exported rows (not committed — see data/README.md)
 scripts/      export-from-supabase.sh · import.sh
 local/        gateway.mjs · storage.mjs · run-local.sh · keys.mjs
@@ -114,6 +114,19 @@ to hold data that has already moved on.
 - No backups of this database yet. `pg_dump` on a schedule is the next piece.
 - The exported data (emails, password hashes, images) is deliberately not in
   git: `tour-studio` is a public repository.
+
+## Operator access
+
+`public.operator_users` holds one row per account that may open the operator
+console, and `public.is_admin()` is the only thing the admin functions ask.
+Since `009_operator_management.sql` the console grants and revokes that itself:
+`admin_operators()` lists them with the account's email, `admin_find_account(p_email)`
+looks an account up before anything is granted, `admin_add_operator(p_user_id)`
+grants and `admin_remove_operator(p_user_id)` takes it back. All four are
+SECURITY DEFINER, re-check `is_admin()` on the caller's own token and raise
+NOT_ADMIN otherwise; `operator_users` itself stays closed to anon and
+authenticated. The last operator cannot be removed, and an operator can only
+remove themselves while another one remains.
 
 ## A note on `lockdown.sql`
 

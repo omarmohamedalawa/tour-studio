@@ -8,7 +8,7 @@
   var LIMITS = { free: [1, 6], starter: [5, 10], pro: [20, 20], agency: [null, null], pay: [null, 20] };
   var TEST = ((window.TS_TEST_COMPANIES || {}).slugs || []).map(String);
 
-  var state = { rows: [], q: '', filter: 'all', view: 'list', company: null };
+  var state = { rows: [], q: '', filter: 'all', view: 'list', company: null, operator: false };
 
   function $(s) { return TS.$(s); }
 
@@ -50,10 +50,12 @@
   function load() {
     return TS.store.rpc('admin_overview').then(function (rows) {
       state.rows = rows || [];
+      state.operator = true;
       $('#admin-denied').hidden = true;
       render();
     }).catch(function (e) {
       if (/NOT_ADMIN/i.test(e.detail || '') || /NOT_ADMIN/i.test(e.message || '')) {
+        state.operator = false;
         $('#admin-denied').hidden = false;
         $('#admin-strip').textContent = TS.t('a.unavailable');
         $('#view-list').hidden = true;
@@ -313,11 +315,148 @@
     panel.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
+  /* --------------------------------------------------------- operators */
+
+  /* Who may open this console. The list, the lookup and the two writes all run
+     in the database, which re-checks is_admin() on the caller's own token; this
+     screen only draws what those functions return. */
+  var ops = { rows: [] };
+
+  function openOperators() {
+    state.view = 'operators';
+    state.company = null;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    $('#view-account').hidden = true;
+    $('#view-account').innerHTML = '';
+    $('#op-add-hint').textContent = '';
+    render();
+    loadOperators();
+  }
+
+  function loadOperators() {
+    return TS.store.rpc('admin_operators').then(function (rows) {
+      ops.rows = rows || [];
+      renderOps();
+    }).catch(function (e) {
+      ops.rows = [];
+      renderOps();
+      $('#op-add-hint').textContent = TS.userError(e);
+    });
+  }
+
+  function renderOps() {
+    var list = $('#ops-list');
+    if (!list) return;
+    list.innerHTML = '';
+    var rows = ops.rows || [];
+    rows.forEach(function (o) { list.appendChild(opRow(o)); });
+    $('#ops-empty').hidden = rows.length > 0;
+    /* the console keeps at least one operator, so the only one left cannot go */
+    var only = rows.length <= 1;
+    TS.$$('.op-remove', list).forEach(function (b) { b.disabled = only; });
+    var hint = $('#op-only-hint');
+    if (hint) {
+      hint.hidden = !(only && rows.length === 1);
+      if (!hint.hidden) hint.textContent = TS.t('op.only_hint');
+    }
+    renderStrip();
+  }
+
+  function opRow(o) {
+    var meta = o.added_at ? TS.t('op.added_on', { date: when(o.added_at) }) : TS.t('op.unknown_date');
+    if (o.added_by_email) meta += ' · ' + TS.t('op.added_by', { email: o.added_by_email });
+    var name = TS.el('div', { class: 'admin-name' }, [TS.el('h3', { class: 'op-email', dir: 'ltr', text: o.email })]);
+    if (o.is_self) name.appendChild(TS.el('span', { class: 'tag-test', text: TS.t('op.you') }));
+    var remove = TS.el('button', { class: 'btn danger sm op-remove', type: 'button', text: TS.t('op.remove') });
+    remove.addEventListener('click', function () { askRemove(o); });
+    return TS.el('li', { class: 'admin-row' }, [
+      TS.el('div', { class: 'admin-main' }, [name, TS.el('p', { class: 'tour-meta', text: meta })]),
+      TS.el('div', { class: 'row-actions' }, [remove])
+    ]);
+  }
+
+  function closeOpModal() {
+    var modal = $('#op-modal');
+    if (modal) modal.hidden = true;
+    var card = $('#op-card');
+    if (card) card.innerHTML = '';
+  }
+
+  function opDialog(title, lines, goKey, goClass, onGo) {
+    var card = $('#op-card');
+    card.innerHTML = '';
+    card.appendChild(TS.el('h2', { text: title }));
+    lines.forEach(function (line) { card.appendChild(line); });
+    var cancel = TS.el('button', { class: 'btn ghost', type: 'button', text: TS.t('c.cancel') });
+    cancel.addEventListener('click', closeOpModal);
+    var go = TS.el('button', { class: 'btn ' + (goClass || 'gold'), type: 'button', text: TS.t(goKey) });
+    go.addEventListener('click', function () { go.disabled = true; onGo(go); });
+    card.appendChild(TS.el('div', { class: 'row' }, [cancel, go]));
+    $('#op-modal').hidden = false;
+    try { go.focus(); } catch (e) {}
+    return go;
+  }
+
+  function askAdd(acct) {
+    var who = acct.company_name ? acct.company_name : TS.t('op.no_company');
+    var body = TS.el('p', {
+      class: 'hint',
+      text: TS.t('op.confirm_add_body', { who: who, date: when(acct.account_created_at) })
+    });
+    opDialog(TS.t('op.confirm_add_title', { email: acct.email }), [body], 'op.confirm_add_go', 'gold', function (btn) {
+      TS.store.rpc('admin_add_operator', { p_user_id: acct.user_id }).then(function () {
+        closeOpModal();
+        toast(TS.t('op.added', { email: acct.email }));
+        $('#op-email').value = '';
+        $('#op-add-hint').textContent = '';
+        return loadOperators();
+      }).catch(function (e) {
+        btn.disabled = false;
+        closeOpModal();
+        $('#op-add-hint').textContent = TS.userError(e);
+        return loadOperators();
+      });
+    });
+  }
+
+  function askRemove(o) {
+    var body = TS.el('p', {
+      class: 'hint',
+      text: TS.t(o.is_self ? 'op.confirm_remove_self' : 'op.confirm_remove_body')
+    });
+    opDialog(TS.t('op.confirm_remove_title', { email: o.email }), [body], 'op.remove', 'danger', function (btn) {
+      TS.store.rpc('admin_remove_operator', { p_user_id: o.user_id }).then(function () {
+        closeOpModal();
+        if (o.is_self) {
+          /* the account just gave up its own way in: the dashboard is next */
+          state.operator = false;
+          toast(TS.t('op.self_removed'));
+          setTimeout(function () { location.replace('dashboard.html'); }, 1600);
+          return;
+        }
+        toast(TS.t('op.removed', { email: o.email }));
+        return loadOperators();
+      }).catch(function (e) {
+        btn.disabled = false;
+        closeOpModal();
+        toast(TS.userError(e));
+        return loadOperators();
+      });
+    });
+  }
+
   /* ------------------------------------------------------------ chrome */
 
   function renderChrome() {
-    $('#console-title').textContent = state.view === 'account' && state.company ? state.company.name : TS.t('a.title');
+    var title = TS.t('a.title');
+    if (state.view === 'account' && state.company) title = state.company.name;
+    else if (state.view === 'operators') title = TS.t('op.title');
+    $('#console-title').textContent = title;
     $('#admin-sub').textContent = (TS.auth.user() || {}).email || TS.t('a.operator');
+    $('#view-list').hidden = state.view !== 'list';
+    $('#view-operators').hidden = state.view !== 'operators';
+    $('#btn-back').hidden = state.view === 'list';
+    $('#btn-ops').hidden = !(state.operator && state.view === 'list');
   }
 
   function renderChips() {
@@ -340,6 +479,11 @@
   }
 
   function renderStrip() {
+    if (state.view === 'operators') {
+      var n = (ops.rows || []).length;
+      $('#admin-strip').textContent = TS.t(n === 1 ? 'op.count_one' : 'op.count_many', { n: n });
+      return;
+    }
     var tours = 0, bytes = 0;
     state.rows.forEach(function (r) { tours += Number(r.tours || 0); bytes += Number(r.bytes || 0); });
     $('#admin-strip').textContent = TS.t(state.rows.length === 1 ? 'a.summary_one' : 'a.summary_many', {
@@ -353,7 +497,8 @@
     renderChrome();
     renderStrip();
     renderChips();
-    if (state.view === 'account' && state.company) renderAccount();
+    if (state.view === 'operators') renderOps();
+    else if (state.view === 'account' && state.company) renderAccount();
     else renderList();
   }
 
@@ -414,13 +559,32 @@
 
   /* ------------------------------------------------------------- wiring */
 
-  $('#btn-refresh').addEventListener('click', function () { load(); });
+  $('#btn-refresh').addEventListener('click', function () {
+    load().then(function () { if (state.view === 'operators') return loadOperators(); });
+  });
   $('#btn-signout').addEventListener('click', function () { TS.auth.signOut().finally(function () { location.replace('login.html'); }); });
   $('#btn-back').addEventListener('click', goList);
+  $('#btn-ops').addEventListener('click', openOperators);
+  $('#op-add-form').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var input = $('#op-email');
+    var hint = $('#op-add-hint');
+    var email = String(input.value || '').trim();
+    if (email.indexOf('@') < 2) { hint.textContent = TS.t('op.need_email'); input.focus(); return; }
+    hint.textContent = TS.t('op.looking');
+    TS.store.rpc('admin_find_account', { p_email: email }).then(function (rows) {
+      var acct = (rows || [])[0];
+      if (!acct) { hint.textContent = TS.t('op.no_account'); return; }
+      if (acct.is_operator) { hint.textContent = TS.t('op.already'); return; }
+      hint.textContent = '';
+      askAdd(acct);
+    }).catch(function (e) { hint.textContent = TS.userError(e); });
+  });
+  $('#op-modal').addEventListener('click', function (e) { if (e.target === $('#op-modal')) closeOpModal(); });
   $('#admin-search').addEventListener('input', function (e) { state.q = e.target.value; renderList(); });
   $('#plan-modal').addEventListener('click', function (e) { if (e.target === $('#plan-modal')) closePlan(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePlan(); });
-  document.addEventListener('ts:lang', function () { closePlan(); TS.i18n.apply(); render(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closePlan(); closeOpModal(); } });
+  document.addEventListener('ts:lang', function () { closePlan(); closeOpModal(); TS.i18n.apply(); render(); });
 
   TS.i18n.apply();
   document.title = TS.t('doc.admin');

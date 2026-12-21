@@ -36,6 +36,11 @@
 
   var MESSAGES = [
     [/NOT_ADMIN/, function () { return TS.t('err.denied'); }],
+    [/ALREADY_OPERATOR/, function () { return TS.t('op.already'); }],
+    [/LAST_OPERATOR/, function () { return TS.t('op.last'); }],
+    [/NOT_OPERATOR/, function () { return TS.t('op.not_operator'); }],
+    [/NO_ACCOUNT/, function () { return TS.t('op.no_account'); }],
+    [/BAD_EMAIL/, function () { return TS.t('op.need_email'); }],
     [/PLAN_LIMIT_TOURS:(\d+)/, function (m) { return TS.t(m[1] === '1' ? 'err.plan_tours' : 'err.plan_tours_pl', { n: m[1] }); }],
     [/PLAN_LIMIT_ROOMS:(\d+)/, function (m) { return TS.t('err.plan_rooms', { n: m[1] }); }],
     [/PLAN_NO_CREDITS/, function () { return TS.t('err.credits'); }],

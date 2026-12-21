@@ -211,3 +211,45 @@ html[data-theme="light"] .lockup-logo--light { display: block; }
 #operator-mfa-form:not([hidden]) { display: grid; grid-template-columns: 1fr auto; gap: .55rem; align-items: end; }
 #operator-mfa-form label { grid-column: 1 / -1; }
 #operator-mfa-code { min-width: 0; min-height: 44px; padding-inline: .65rem; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: .5rem; }
+
+/* ---------- the operators screen ----------
+   A second view inside the console: the accounts that may open it. The rows
+   keep the company row's metrics so the two lists read as one console, and the
+   add form uses the search box's field treatment. */
+.head-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.ops-card { margin-top: 0; }
+.ops-list { margin-top: 14px; }
+.ops-list .admin-row { border-top: 0; background: var(--bg-2); }
+.op-email { unicode-bidi: plaintext; overflow-wrap: anywhere; }
+.op-add { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-2); }
+.op-add label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-bottom: 8px;
+}
+[dir="rtl"] .op-add label { letter-spacing: 0; }
+.op-add-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.op-add-row input {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-field);
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+}
+.op-add-row input::placeholder { color: var(--dim); }
+.op-add-row input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.op-add .hint { margin: 8px 0 0; }
+.op-add .hint:empty { margin: 0; }
+@media (max-width: 560px) {
+  .op-add-row .btn { flex: 1 1 100%; }
+  .ops-list .row-actions .btn { flex: 1; }
+}
